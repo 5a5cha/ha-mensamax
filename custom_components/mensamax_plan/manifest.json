@@ -1,0 +1,12 @@
+{
+  "domain": "mensamax_plan",
+  "name": "MensaMax Plan",
+  "categories": ["productivity_information"],
+  "codeowners": ["@5a5cha"],
+  "connectivity": ["cloud"],
+  "documentation": "https://github.com/5a5cha/ha-mensamax",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/5a5cha/ha-mensamax/issues",
+  "version": "0.0.1"
+}

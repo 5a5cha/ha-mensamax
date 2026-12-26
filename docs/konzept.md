@@ -29,6 +29,9 @@ Reauth nur bei eindeutig abgelehnter Anmeldung. Wartungsseiten, unerwartete Antw
 Zeitüberschreitungen gelten als Störung. Nach einer Ablehnung gibt es keine weiteren
 Anmeldeversuche, damit kein Konto gesperrt wird.
 
+Nach einer unbrauchbaren Antwort verwirft der Client seine Sitzung und meldet sich beim nächsten
+Abruf neu an. Grund: Wie das Portal eine abgelaufene Sitzung meldet, ist unbekannt.
+
 ## Entitäten
 
 Je Kind ein Gerät mit sieben Enum-Sensoren: Montag bis Freitag, heute, morgen. Ab Samstag zeigen die
@@ -66,5 +69,7 @@ abrufbar“ darstellen.
 - **Portaladresse:** Nur die App ist bekannt, nicht der Server dahinter. Es gibt rund 20 Portale.
   Die Zugangsdaten gehen nur an das bestätigte Portal, nie probeweise an mehrere.
 - Laufzeit des Tokens
+- Antwort des Portals bei abgelaufener Sitzung. Liefert es dann einen Plan ohne Bestellungen, sähe
+  das wie „nicht bestellt“ aus. Beim Test am echten Portal eine Abfrage ohne Anmeldung prüfen.
 - Ob leere Tage „Ferien“ von „Plan noch nicht veröffentlicht“ unterscheiden lassen
 - Nutzungsbedingungen des Portals vor der Veröffentlichung prüfen

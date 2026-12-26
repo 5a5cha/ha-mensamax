@@ -61,6 +61,14 @@ claude -p --permission-mode plan --strict-mcp-config "Prüfe den Diff gegen main
 
 1. Branch von `main`: `feat/<thema>` oder `fix/<thema>`.
 2. Umsetzen, mit Tests.
-3. Prüfungen laufen lassen: Tests, Ruff, mypy, hassfest (Befehle kommen mit dem Codegerüst).
+3. Prüfungen laufen lassen (einmalig vorher `uv sync`):
+
+   ```bash
+   uv run ruff check . && uv run ruff format --check .
+   uv run mypy
+   uv run pytest --cov
+   docker run --rm -v "$PWD":/github/workspace:ro ghcr.io/home-assistant/hassfest
+   ```
+
 4. Review nach der Rollentabelle.
 5. Ergebnis dem Maintainer vorlegen. Commit und Merge nach seiner Freigabe.

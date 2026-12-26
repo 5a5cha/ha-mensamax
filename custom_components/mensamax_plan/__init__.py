@@ -1,0 +1,1 @@
+"""The MensaMax Plan integration."""
