@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# Lokale Home-Assistant-Testinstanz (enthält Zugangsdaten in .storage)
+/config/
+.storage/
+secrets.yaml
+
+# Zugangsdaten und echte Portalantworten
+.env
+.env.*
+.mcp.json
+mcp_config.json
+/private/
+*.har
+
+# Lokale Agenten- und Editor-Einstellungen
+.claude/settings.local.json
+.idea/
+.vscode/

@@ -1,0 +1,16 @@
+# MensaMax Plan für Home Assistant
+
+Zeigt pro Kind und Wochentag, ob im Schulessen-Portal MensaMax ein Essen bestellt ist und welches.
+Die Integration liest nur. Sie bestellt und storniert nichts.
+
+**Stand:** in Planung, noch nicht installierbar.
+
+Inoffizielles Projekt, nicht verbunden mit MensaMax oder ParentPay.
+
+- [Konzept](docs/konzept.md)
+- [Grundlagen: Entwicklung von Home-Assistant-Integrationen](docs/grundlagen-ha-integration.md)
+- [Regeln für KI-Assistenten](AGENTS.md)
+
+## Lizenz
+
+MIT, siehe [LICENSE](LICENSE).
