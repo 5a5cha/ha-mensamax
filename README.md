@@ -8,6 +8,7 @@ Die Integration liest nur. Sie bestellt und storniert nichts.
 Inoffizielles Projekt, nicht verbunden mit MensaMax oder ParentPay.
 
 - [Konzept](docs/konzept.md)
+- [Plan 1: Codegerüst und Portal-Client](docs/plan-01-geruest-client.md)
 - [Grundlagen: Entwicklung von Home-Assistant-Integrationen](docs/grundlagen-ha-integration.md)
 - [Regeln für KI-Assistenten](AGENTS.md)
 
