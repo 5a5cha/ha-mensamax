@@ -27,11 +27,16 @@ Branch `feat/portal-pruefung`, Datei `scripts/check_portal.py`. Nur lesend, nutz
 | Funktioniert `/graphql/auth/login`? | Formular-Login planen |
 | Was liefert die Planabfrage ohne Anmeldung? | Käme ein Plan ohne Bestellungen, müsste der Client das vor dem Tagesstatus erkennen |
 | Welche Felder und Datentypen kommen, welche Zeitzone hat `datum`? | Auswertung und Testdaten anpassen |
-| Sind `von` und `bis` einschließlich? | Zeitraum anpassen |
+| Liefert eine Abfrage von 0:00 bis 23:59:59 Uhr genau diesen einen Tag? | Zeitraum anpassen |
 | Ist `personId` gesetzt und über zwei Anmeldungen stabil? | Andere eindeutige Kennung wählen |
 
-Für die letzte Frage wird das Skript zweimal gestartet. Es zeigt dafür nur einen kurzen Hash der
-Kennung mit einem Zufallswert, den der Maintainer beim ersten Start sieht und beim zweiten eingibt.
+Für die letzte Frage wird das Skript zweimal gestartet. Der erste Start zeigt einen Vergleichswert
+(Hash der Kennung mit Zufallsanteil), den der Maintainer beim zweiten eingibt. Im Bericht steht nur,
+ob er übereinstimmt. Vergleichswert und Ziel einer Weiterleitung erscheinen getrennt vom Bericht und
+sind nicht zum Weitergeben gedacht.
+
+Der erste Tag ist wählbar, weil in den Ferien keine Bestellungen zu sehen wären. Start im
+Projektordner: `uv run python -m scripts.check_portal`
 
 ## Teil B: Integration
 
