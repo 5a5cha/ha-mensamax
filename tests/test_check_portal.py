@@ -19,6 +19,7 @@ from .conftest import SessionFactory
 from .portal import (
     FACILITY,
     HOST,
+    LOGIN_PATH,
     PASSWORD,
     PORTAL_MESSAGE,
     PROJECT,
@@ -47,6 +48,7 @@ PRIVATE = (
     PASSWORD,
     PORTAL_MESSAGE,
     "token-secret",
+    "server/1",
     str(PERSON_ID),
     HOST,
     OTHER_HOST,
@@ -92,7 +94,7 @@ async def test_report(
     assert "  Weitere Tage geliefert: JA" in lines
     assert "  Kennung vorhanden, noch kein Vergleich" in lines
     structure = next(line for line in lines if "meinSpeiseplan:" in line)
-    assert "meineBestellung: null | {anzahl: int}" in structure
+    assert "meineBestellung: null | {anzahl: int, anzahlAusgegeben: int}" in structure
 
 
 async def test_person_comparison(
@@ -126,7 +128,56 @@ async def test_redirect_target_is_private(
     private: list[str] = []
     assert not await async_check(create_session(), SETTINGS, _output(lines, private))
     assert "  Weiterleitung: anderer Host" in lines
-    assert private == [f"Weiterleitung nach: {OTHER_HOST}"]
+    assert "  Zielpfad: /<anderer Teil>" in lines
+    assert private == [f"Weiterleitung nach: {OTHER_HOST}/{PORTAL_MESSAGE}"]
+
+
+@pytest.mark.parametrize(
+    ("location", "expected", "expected_private"),
+    [
+        (
+            LOGIN_PATH,
+            ["  Zielpfad: /graphql/auth/login", "  Ziel mit Parametern: nein"],
+            [],
+        ),
+        (
+            f"/Login.aspx?x={PORTAL_MESSAGE}",
+            ["  Zielpfad: /Login.aspx", "  Ziel mit Parametern: ja"],
+            [],
+        ),
+        (
+            f"/(S({PORTAL_MESSAGE}))/{PROJECT}/login",
+            ["  Zielpfad: /<anderer Teil>/<anderer Teil>/login"],
+            [f"Weiterleitung nach: {HOST}/(...)/{PROJECT}/login"],
+        ),
+        (
+            f"http://{HOST}/login",
+            ["  Ziel: ACHTUNG, anderes Protokoll oder anderer Port"],
+            [],
+        ),
+    ],
+)
+async def test_redirect_path(  # noqa: PLR0913, PLR0917
+    portal: FakePortal,
+    create_session: SessionFactory,
+    lines: list[str],
+    location: str,
+    expected: list[str],
+    expected_private: list[str],
+) -> None:
+    """Test that the report shows only known parts of a redirect target."""
+    portal.login_handler = respond(
+        text="", status=307, Location=location, **{"Set-Cookie": "balancer=1"}
+    )
+    private: list[str] = []
+    assert not await async_check(create_session(), SETTINGS, _output(lines, private))
+    assert set(expected) <= set(lines)
+    assert "  Cookies nach der Anmeldung: 1" in lines
+    assert private == expected_private
+    # Only the login address itself gets the login once more.
+    repeated = location == LOGIN_PATH
+    assert len(portal.login_requests) == (2 if repeated else 1)
+    assert not portal.other_paths
 
 
 @pytest.mark.parametrize(
@@ -218,6 +269,10 @@ async def test_person_query_rejected(
             respond(text="", status=302, Location="https://[broken"),
             "  Weiterleitung: unlesbares Ziel",
         ),
+        (
+            respond(text="", status=302, Location="https://xn--.invalid/login"),
+            "  Weiterleitung: unlesbares Ziel",
+        ),
     ],
 )
 async def test_login_fails(
@@ -234,6 +289,157 @@ async def test_login_fails(
     assert not any("False" in line for line in lines)
     assert len(portal.login_requests) == 1
     assert len(portal.query_requests) == 1
+
+
+async def test_login_assigned_to_server(
+    portal: FakePortal, create_session: SessionFactory, lines: list[str]
+) -> None:
+    """Test the whole check behind a load balancer."""
+    portal.balancer = True
+    portal.plan = PLAN
+    assert await async_check(create_session(), SETTINGS, _output(lines))
+    assert "  Cookies nach der Anmeldung: 2" in lines
+    rest = "mit Sonderzeichen: ja, mit Anführungszeichen: nein"
+    first = f"0 Cookies gesendet, danach geändert: ja, {rest}"
+    second = f"1 Cookies gesendet, danach geändert: ja, {rest}"
+    assert f"  Anfrage 1: {first}" in lines
+    assert f"  Anfrage 2: {second}" in lines
+    assert len(portal.login_requests) == 2
+
+
+async def test_overview(
+    portal: FakePortal, create_session: SessionFactory, lines: list[str]
+) -> None:
+    """Test the comparison of the meal plan with the order overview."""
+    portal.plan = [
+        entry(
+            "2026-03-02T00:00:00+01:00",
+            menu(ordered=1, issued=1, position=8001),
+            menu(ordered=0, issued=1, position=8002),
+            {**menu(), "id": None},
+        ),
+        entry("2026-03-10T00:00:00+01:00", menu(ordered=1, position=8003)),
+        {"datum": "2026-03-11T00:00:00+01:00", "menues": None},
+        {"datum": "2026-03-12T00:00:00+01:00", "menues": {}},
+        entry(
+            "2026-03-13T00:00:00+01:00", {**menu(position=8006)}, menu(position=8007)
+        ),
+        # Outside of the range.
+        entry("2026-03-16T00:00:00+01:00", menu(ordered=1, position=8005)),
+    ]
+    portal.plan[4]["menues"][0]["meineBestellung"] = []
+    portal.plan[4]["menues"][1]["meineBestellung"] = {
+        "anzahl": True,
+        "anzahlAusgegeben": True,
+    }
+    issued = {"anzahlAusgegeben": 1, "ausgabedatum": "2026-03-02T12:34:00"}
+    open_order = {"anzahlAusgegeben": 0, "ausgabedatum": None}
+    portal.overview = {
+        10: [
+            {
+                "date": "2026-03-02T00:00:00",
+                "bestellungen": [
+                    {"tblMenueId": 8001, **issued},
+                    {"tblMenueId": 8001, **issued},
+                    None,
+                ],
+            },
+            {"date": "Geheimgericht", "bestellungen": []},
+            {"date": None, "bestellungen": None},
+            {"date": "2026-03-03T00:00:00", "bestellungen": None},
+            {"date": "2026-03-04T00:00:00", "bestellungen": "Geheimgericht"},
+            # The same menu on another day is another order.
+            {
+                "date": "2026-03-05T00:00:00",
+                "bestellungen": [
+                    {
+                        "tblMenueId": 8003,
+                        "anzahlAusgegeben": 0,
+                        "ausgabedatum": "2026-03-05",
+                    }
+                ],
+            },
+        ],
+        11: [
+            {
+                "date": "2026-03-11T00:00:00+01:00",
+                "bestellungen": [{"tblMenueId": 8004, **open_order}],
+            },
+            # Outside of the range, as if the check did not start on a Monday.
+            {
+                "date": "2026-03-16T00:00:00+01:00",
+                "bestellungen": [{"tblMenueId": 8005, **open_order}],
+            },
+        ],
+    }
+    assert await async_check(create_session(), SETTINGS, _output(lines))
+    assert lines[lines.index("6. Vergleich mit der Bestellübersicht") + 3 :] == [
+        "  Menüs im Speiseplan: 5, davon bestellt: 2",
+        "  Bestellungen in der Übersicht: 3",
+        "  In beiden: 1",
+        "  Nur im Speiseplan: 1",
+        "  Nur in der Übersicht: 2",
+        "  Abgeholt laut Speiseplan: 2, laut Übersicht: 1, in beiden: 1",
+        "  Abgeholt ohne Bestellung: 1",
+        "  Mit Ausgabezeit in der Übersicht: 1",
+        "  Unlesbare Einträge: 8",
+    ]
+    assert not any(str(number) in "".join(lines) for number in range(8001, 8008))
+    weeks = [
+        request["variables"]
+        for request in portal.query_requests
+        if "bestelluebersicht" in request["query"]
+    ]
+    assert weeks == [{"kw": 10, "year": 2026}, {"kw": 11, "year": 2026}]
+
+
+async def test_overview_missing(
+    portal: FakePortal, create_session: SessionFactory, lines: list[str]
+) -> None:
+    """Test a portal without the order overview."""
+    portal.overview = {10: None}
+    assert await async_check(create_session(), SETTINGS, _output(lines))
+    assert "  Fehler: The answer contains no order overview" in lines
+    assert len(portal.login_requests) == 1
+
+
+async def test_login_fails_after_redirect(
+    portal: FakePortal, create_session: SessionFactory, lines: list[str]
+) -> None:
+    """Test that the report also contains a request without an answer."""
+
+    async def answer(request: web.Request) -> web.StreamResponse:
+        if len(portal.login_requests) > 1:
+            assert request.transport is not None
+            request.transport.close()
+        headers = {"Location": LOGIN_PATH, "Set-Cookie": 'balancer="server/1"'}
+        return web.Response(status=307, headers=headers)
+
+    portal.login_handler = answer
+    assert not await async_check(create_session(), SETTINGS, _output(lines))
+    rest = "mit Sonderzeichen: ja, mit Anführungszeichen: ja"
+    assert f"  Anfrage 2: 1 Cookies gesendet, danach geändert: nein, {rest}" in lines
+
+
+async def test_redirect_of_a_query(
+    portal: FakePortal, create_session: SessionFactory, lines: list[str]
+) -> None:
+    """Test that a relative target belongs to the path of the request."""
+    portal.query_handler = respond(text="", status=302, Location="Login.aspx")
+    assert await async_check(create_session(), SETTINGS, _output(lines))
+    assert "  Zielpfad: /graphql/Login.aspx" in lines
+
+
+async def test_redirect_hides_ambiguous_names(
+    portal: FakePortal, create_session: SessionFactory, lines: list[str]
+) -> None:
+    """Test a facility with the name of a technical path."""
+    portal.login_handler = respond(text="", status=307, Location="/API/login")
+    private: list[str] = []
+    settings = replace(SETTINGS, facility="Api", password="login")
+    assert not await async_check(create_session(), settings, _output(lines, private))
+    assert "  Zielpfad: /<anderer Teil>/login" in lines
+    assert private == [f"Weiterleitung nach: {HOST}/API/login"]
 
 
 async def test_portal_unreachable(

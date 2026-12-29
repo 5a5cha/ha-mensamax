@@ -29,6 +29,7 @@ from .conftest import SessionFactory
 from .portal import (
     FACILITY,
     HOST,
+    LOGIN_PATH,
     PASSWORD,
     PORTAL_MESSAGE,
     PROJECT,
@@ -243,6 +244,70 @@ async def test_login_redirect(
     assert portal.other_paths == []
 
 
+async def test_login_assigned_to_server(
+    client: MensaMaxClient, portal: FakePortal
+) -> None:
+    """Test a load balancer that sets a cookie and wants the login again."""
+    portal.balancer = True
+    assert await client.async_get_person_id() == "4711"
+    assert len(portal.login_requests) == 2
+    assert portal.login_requests[0] == portal.login_requests[1]
+
+    # A later login starts without cookies, so it is assigned again.
+    portal.expire_session()
+    assert await client.async_get_person_id() == "4711"
+    assert len(portal.login_requests) == 4
+
+
+@pytest.mark.parametrize(
+    ("status", "location", "cookie", "attempts"),
+    [
+        (307, LOGIN_PATH, "balancer=1", 2),
+        (308, f"https://{HOST}{LOGIN_PATH}", "balancer=1", 2),
+        (307, f"https://{HOST}:443{LOGIN_PATH}", "balancer=1", 2),
+        (307, LOGIN_PATH, "", 1),
+        (302, LOGIN_PATH, "balancer=1", 1),
+        (307, "", "balancer=1", 1),
+        (307, LOGIN_PATH, "balancer=1; Path=/other", 1),
+        (307, "/other", "balancer=1", 1),
+        (307, f"{LOGIN_PATH}?again=1", "balancer=1", 1),
+        (307, f"http://{HOST}{LOGIN_PATH}", "balancer=1", 1),
+        (307, f"https://{HOST}:8443{LOGIN_PATH}", "balancer=1", 1),
+        (307, f"https://other.{HOST}{LOGIN_PATH}", "balancer=1", 1),
+        (307, "https://[broken", "balancer=1", 1),
+    ],
+)
+async def test_login_redirect_loop(  # noqa: PLR0913, PLR0917
+    client: MensaMaxClient,
+    portal: FakePortal,
+    status: int,
+    location: str,
+    cookie: str,
+    attempts: int,
+) -> None:
+    """Test that the login is sent twice at most, and only to its own address."""
+    headers = {"Location": location} | ({"Set-Cookie": cookie} if cookie else {})
+    portal.login_handler = respond(text="", status=status, **headers)
+    with pytest.raises(MensaMaxResponseError):
+        await client.async_login()
+    assert len(portal.login_requests) == attempts
+    assert portal.other_paths == []
+
+
+async def test_login_rejected_after_assignment(
+    create_session: SessionFactory, portal: FakePortal
+) -> None:
+    """Test that a wrong password is sent to the responsible server only once."""
+    portal.balancer = True
+    client = MensaMaxClient(
+        create_session(), HOST, PROJECT, FACILITY, USERNAME, "wrong"
+    )
+    for _ in range(2):
+        with pytest.raises(MensaMaxAuthError):
+            await client.async_login()
+    assert len(portal.login_requests) == 2
+
+
 async def test_connection_errors(client: MensaMaxClient, portal: FakePortal) -> None:
     """Test a slow and an unreachable portal, and the recovery."""
     working_handler = portal.login_handler
@@ -273,6 +338,7 @@ async def test_connection_errors(client: MensaMaxClient, portal: FakePortal) -> 
         respond(text="", status=302, Location="Login.aspx"),
         respond(_graphql_error("AUTH_NOT_AUTHENTICATED")),
         respond(_graphql_error("unauthenticated"), status=500),
+        respond(_graphql_error(), status=500),
     ],
 )
 async def test_session_rejected(
@@ -371,6 +437,8 @@ async def test_session_expired_and_password_changed(
         respond(text="<html>Wartung</html>"),
         respond(text="<html>Fehler</html>", status=500),
         respond({"data": {"meinSpeiseplan": []}}, status=500),
+        respond({"errors": []}, status=500),
+        respond({"errors": [None]}, status=500),
         respond(text="", status=302, Location="/wartung.html"),
         respond([]),
         respond({}),
@@ -498,12 +566,20 @@ async def test_person_missing(client: MensaMaxClient, portal: FakePortal) -> Non
         ),
         pytest.param(
             [menu("Suppe"), menu(ordered=1, position=2, name="Menü 2")],
-            DayPlan(MONDAY, DayStatus.ORDERED, (OrderedMeal("Nudeln", "Menü 2"),)),
+            DayPlan(
+                MONDAY,
+                DayStatus.ORDERED,
+                (OrderedMeal("Nudeln", "Menü 2", picked_up=False),),
+            ),
             id="ordered",
         ),
         pytest.param(
             [menu(ordered=1, visible=False), menu("Suppe")],
-            DayPlan(MONDAY, DayStatus.ORDERED, (OrderedMeal("Nudeln", "Menü 1"),)),
+            DayPlan(
+                MONDAY,
+                DayStatus.ORDERED,
+                (OrderedMeal("Nudeln", "Menü 1", picked_up=False),),
+            ),
             id="ordered and hidden",
         ),
         pytest.param(
@@ -516,9 +592,9 @@ async def test_person_missing(client: MensaMaxClient, portal: FakePortal) -> Non
                 MONDAY,
                 DayStatus.ORDERED,
                 (
-                    OrderedMeal("Nudeln", "Menü 1"),
-                    OrderedMeal("Salat", "Menü 2"),
-                    OrderedMeal("Obst", "Extra"),
+                    OrderedMeal("Nudeln", "Menü 1", picked_up=False),
+                    OrderedMeal("Salat", "Menü 2", picked_up=False),
+                    OrderedMeal("Obst", "Extra", picked_up=False),
                 ),
             ),
             id="several orders",
@@ -536,7 +612,7 @@ async def test_person_missing(client: MensaMaxClient, portal: FakePortal) -> Non
             DayPlan(
                 MONDAY,
                 DayStatus.ORDERED,
-                (OrderedMeal("Nudeln mit Soße, Salat", "Menü 1"),),
+                (OrderedMeal("Nudeln mit Soße, Salat", "Menü 1", picked_up=False),),
             ),
             id="several dishes",
         ),
@@ -553,6 +629,42 @@ async def test_day_status(
     assert await client.async_get_plan(MONDAY, FRIDAY) == {MONDAY: expected}
 
 
+async def test_day_without_menu_list(
+    client: MensaMaxClient, portal: FakePortal
+) -> None:
+    """Test a day without meals, as the portal sends it."""
+    portal.plan = [{"datum": MONDAY_TEXT, "menues": None}]
+    assert await client.async_get_plan(MONDAY, FRIDAY) == {
+        MONDAY: DayPlan(MONDAY, DayStatus.NO_OFFER)
+    }
+
+
+@pytest.mark.parametrize(
+    ("order", "expected"),
+    [
+        ({"anzahlAusgegeben": 0}, False),
+        ({"anzahlAusgegeben": 1}, True),
+        ({"anzahlAusgegeben": None}, None),
+        ({"anzahlAusgegeben": True}, None),
+        ({"anzahlAusgegeben": -1}, None),
+        ({}, None),
+    ],
+)
+async def test_picked_up(
+    client: MensaMaxClient,
+    portal: FakePortal,
+    order: dict[str, Any],
+    expected: bool | None,
+) -> None:
+    """Test that an unclear pickup does not hide the order."""
+    portal.plan = [
+        entry(MONDAY_TEXT, {**menu(), "meineBestellung": {"anzahl": 1, **order}})
+    ]
+    plan = await client.async_get_plan(MONDAY, FRIDAY)
+    assert plan[MONDAY].status is DayStatus.ORDERED
+    assert [meal.picked_up for meal in plan[MONDAY].meals] == [expected]
+
+
 @pytest.mark.parametrize(
     "dishes", [None, [], [None], [{}], [{"bezeichnung": None}], [{"bezeichnung": " "}]]
 )
@@ -567,7 +679,9 @@ async def test_order_without_names(
         )
     ]
     assert await client.async_get_plan(MONDAY, FRIDAY) == {
-        MONDAY: DayPlan(MONDAY, DayStatus.ORDERED, (OrderedMeal(None, None),))
+        MONDAY: DayPlan(
+            MONDAY, DayStatus.ORDERED, (OrderedMeal(None, None, picked_up=False),)
+        )
     }
 
 
@@ -581,7 +695,7 @@ async def test_order_without_names(
         entry("2026-03-02T00:00:00"),
         entry("0001-01-01T00:00:00+14:00"),
         {"datum": MONDAY_TEXT},
-        {"datum": MONDAY_TEXT, "menues": None},
+        {"datum": MONDAY_TEXT, "menues": {}},
         entry(MONDAY_TEXT, None),
         entry(MONDAY_TEXT, {**menu(), "meinSpeiseplanShow": None}),
         entry(MONDAY_TEXT, {**menu(), "meineBestellung": {}}),

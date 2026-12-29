@@ -46,7 +46,7 @@ _LOGIN_ANSWER_STATUSES: Final = frozenset(
     }
 )
 
-# Error codes of common GraphQL servers. Which one the portal uses is unknown.
+# Error codes of common GraphQL servers, in case the portal uses one of them.
 _SESSION_ERROR_CODES: Final = frozenset(
     {
         "ACCESS_DENIED",
@@ -67,7 +67,7 @@ query MealPlan($von: DateTime!, $bis: DateTime!) {
       meinSpeiseplanShow
       menuegruppe { bezeichnung }
       hauptspeisen { bezeichnung }
-      meineBestellung { anzahl }
+      meineBestellung { anzahl anzahlAusgegeben }
     }
   }
 }
@@ -108,6 +108,7 @@ class OrderedMeal:
 
     dish: str | None
     menu: str | None
+    picked_up: bool | None  # None if the portal does not say
 
 
 @dataclass(frozen=True, slots=True)
@@ -128,11 +129,21 @@ class _Answer:
     body: Any  # None if the body is not JSON
 
 
+def create_cookie_jar() -> aiohttp.CookieJar:
+    """Return the cookie jar for the session of a client.
+
+    By default, aiohttp puts values with characters like "=" or "/" in quotes.
+    A load balancer may not recognize its cookie then.
+    """
+    return aiohttp.CookieJar(quote_cookie=False)
+
+
 class MensaMaxClient:
     """Client for one account.
 
     The session must belong to this client alone: the portal may identify the
     account by a cookie, and every login clears the cookies of the session.
+    Create it with the jar from create_cookie_jar().
     """
 
     def __init__(  # noqa: PLR0913, PLR0917
@@ -200,6 +211,8 @@ class MensaMaxClient:
         self._session.cookie_jar.clear()
 
         answer = await self._async_post(_LOGIN_PATH, self._credentials)
+        if self._is_assigned_to_server(answer):
+            answer = await self._async_post(_LOGIN_PATH, self._credentials)
         if answer.status not in _LOGIN_ANSWER_STATUSES:
             raise MensaMaxResponseError(
                 f"Unexpected HTTP status {answer.status} at login"
@@ -220,6 +233,27 @@ class MensaMaxClient:
             raise MensaMaxResponseError("The login answer contains no usable token")
         self._token = text
 
+    def _is_assigned_to_server(self, answer: _Answer) -> bool:
+        """Return if the login must be sent once more to the same address.
+
+        The load balancer of the portal answers the first login with a cookie
+        for the responsible server and a redirect to the unchanged address.
+        """
+        if not answer.location or answer.status not in (
+            HTTPStatus.TEMPORARY_REDIRECT,
+            HTTPStatus.PERMANENT_REDIRECT,
+        ):
+            return False
+        url = self._base_url.with_path(_LOGIN_PATH)
+        try:
+            target = url.join(URL(answer.location))
+            if target.explicit_port == url.port:
+                target = target.with_port(None)  # the same address without :443
+        except ValueError:
+            return False
+        # Without a cookie, the answer would be the same again.
+        return target == url and bool(self._session.cookie_jar.filter_cookies(url))
+
     async def _async_get_token(self) -> str:
         """Return the token of the session, log in if there is none."""
         async with self._login_lock:
@@ -231,7 +265,7 @@ class MensaMaxClient:
     async def _async_query[T](
         self,
         query: str,
-        variables: Mapping[str, str],
+        variables: Mapping[str, str | int],
         extract: Callable[[dict[str, Any]], T],
     ) -> T:
         """Run a query, with one new login if the portal rejects an old session."""
@@ -248,7 +282,7 @@ class MensaMaxClient:
     async def _async_execute[T](
         self,
         query: str,
-        variables: Mapping[str, str],
+        variables: Mapping[str, str | int],
         extract: Callable[[dict[str, Any]], T],
     ) -> T:
         """Run a query once and return the extracted result."""
@@ -361,6 +395,12 @@ def _is_session_rejected(answer: _Answer, errors: Any) -> bool:
         return path.rpartition("/")[2].lower() == "login.aspx"
     if not isinstance(errors, list):
         return False
+    if answer.status == HTTPStatus.INTERNAL_SERVER_ERROR and any(
+        isinstance(error, dict) for error in errors
+    ):
+        # This is how the portal answers a query without a login. The error has
+        # no known code, so other failures cause one needless login as well.
+        return True
     return any(
         isinstance(error, dict)
         and isinstance(extensions := error.get("extensions"), dict)
@@ -380,7 +420,7 @@ def _parse_plan(entries: list[Any]) -> dict[date, DayPlan]:
             unreadable += 1
             continue
         # Two entries for one day contradict each other: use neither.
-        plan = None if day in plans else _parse_menus(day, entry.get("menues"))
+        plan = None if day in plans else _parse_menus(day, entry.get("menues", False))
         plans[day] = plan
         unreadable += plan is None
     if unreadable:
@@ -403,6 +443,9 @@ def _parse_day(entry: Any) -> date | None:
 
 def _parse_menus(day: date, menus: Any) -> DayPlan | None:
     """Return the plan of a day, or None if its status is not certain."""
+    if menus is None:
+        # Seen in the holidays. Other days without meals have an empty list.
+        return DayPlan(day, DayStatus.NO_OFFER)
     if not isinstance(menus, list):
         return None
     offered = False
@@ -424,6 +467,7 @@ def _parse_menus(day: date, menus: Any) -> DayPlan | None:
             OrderedMeal(
                 dish=_join_names(menu.get("hauptspeisen")),
                 menu=_join_names([menu.get("menuegruppe")]),
+                picked_up=_parse_picked_up(menu["meineBestellung"]),
             )
             for menu in ordered
         )
@@ -442,6 +486,14 @@ def _parse_order_count(menu: dict[str, Any]) -> int | None:
     if not isinstance(count, int) or isinstance(count, bool) or count < 0:
         return None
     return count
+
+
+def _parse_picked_up(order: dict[str, Any]) -> bool | None:
+    """Return if at least one of the ordered meals was handed out."""
+    count = order.get("anzahlAusgegeben")
+    if not isinstance(count, int) or isinstance(count, bool) or count < 0:
+        return None
+    return count > 0
 
 
 def _sort_key(menu: dict[str, Any]) -> float:

@@ -19,7 +19,8 @@ Branch `feat/portal-pruefung`, Datei `scripts/check_portal.py`. Nur lesend, nutz
   Argument oder Umgebungsvariable, nichts wird gespeichert.
 - Gibt nur Aufbau und Ergebnis aus: HTTP-Status, Feldnamen, Datentypen, Format von `datum`, Anzahl
   der Tage je Status. Nie Namen, Kennungen, Gerichte, Token, Cookies oder Antworttexte.
-- Höchstens eine Anmeldung je Start. Bei Ablehnung endet das Skript.
+- Höchstens eine Anmeldung je Start, plus die einmalige Wiederholung für den Lastverteiler (siehe
+  [Konzept](konzept.md)). Bei Ablehnung endet das Skript.
 
 | Frage | Folge, falls anders als angenommen |
 | --- | --- |
@@ -28,6 +29,7 @@ Branch `feat/portal-pruefung`, Datei `scripts/check_portal.py`. Nur lesend, nutz
 | Was liefert die Planabfrage ohne Anmeldung? | Käme ein Plan ohne Bestellungen, müsste der Client das vor dem Tagesstatus erkennen |
 | Welche Felder und Datentypen kommen, welche Zeitzone hat `datum`? | Auswertung und Testdaten anpassen |
 | Liefert eine Abfrage von 0:00 bis 23:59:59 Uhr genau diesen einen Tag? | Zeitraum anpassen |
+| Zeigen Speiseplan und Bestellübersicht dieselben Bestellungen und Ausgaben? | Fehlende Daten aus der Bestellübersicht ergänzen |
 | Ist `personId` gesetzt und über zwei Anmeldungen stabil? | Andere eindeutige Kennung wählen |
 
 Für die letzte Frage wird das Skript zweimal gestartet. Der erste Start zeigt einen Vergleichswert
@@ -63,7 +65,8 @@ Branch `feat/integration`.
 - **Prüfung vor dem Speichern:** Anmeldung und `async_get_person_id()`.
 - **Eindeutige Kennung:** `<Projekt klein>_<personId>`. Es ist nicht bekannt, ob `personId` über
   mehrere Projekte eindeutig ist. Der Hostname gehört nicht hinein, weil er sich ändern darf.
-- **Sitzung:** eigene Sitzung mit `async_create_clientsession(auto_cleanup=False)`, danach
+- **Sitzung:** eigene Sitzung mit `async_create_clientsession(auto_cleanup=False,
+  cookie_jar=create_cookie_jar())`, danach
   `detach()`. Sonst sammeln sich bei jedem Versuch Sitzungen an.
 
 | Fehler des Clients | Meldung im Dialog |
@@ -96,8 +99,10 @@ Branch `feat/integration`.
 - Ein Gerät je Eintrag mit `DeviceEntryType.SERVICE`.
 - Wochentage zeigen Montag bis Freitag die laufende Woche, ab Samstag die nächste.
 - Fehlt der Tag in den Daten, ist der Zustand `unknown`. Scheitert der Abruf, ist er `unavailable`.
-- Attribute: `date` immer; `dish` und `menu` nur bei `ordered`. Mehrere Bestellungen werden mit
+- Attribute: `date` immer; `dish`, `menu` und `picked_up` nur bei `ordered`. Mehrere Bestellungen werden mit
   ` / ` verbunden, ein fehlender Name bleibt leer (`null`).
+- `picked_up` ist wahr, wenn mindestens ein bestelltes Essen ausgegeben wurde, und leer, wenn das
+  Portal dazu nichts sagt.
 
 ### Diagnose
 

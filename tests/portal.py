@@ -16,6 +16,8 @@ PROJECT = "project-secret"
 FACILITY = "facility-secret"
 USERNAME = "username-secret"
 PASSWORD = "password-secret"
+LOGIN_PATH = "/graphql/auth/login"
+BALANCER_COOKIE = "balancer=server/1=="
 PORTAL_MESSAGE = "message-from-the-portal"
 
 type Handler = Callable[[web.Request], Awaitable[web.StreamResponse]]
@@ -28,6 +30,8 @@ class FakePortal:
         """Initialize the portal with a working login and an empty plan."""
         self.person_id: Any = 4711
         self.plan: Any = []
+        self.overview: dict[int, Any] = {}  # by calendar week
+        self.balancer = False
         self.token_prefix = "token-secret"
         self.login_handler: Handler = self._login
         self.query_handler: Handler = self._query
@@ -38,7 +42,7 @@ class FakePortal:
         self.valid_tokens: set[str] = set()
 
         app = web.Application()
-        app.router.add_post("/graphql/auth/login", self._handle_login)
+        app.router.add_post(LOGIN_PATH, self._handle_login)
         app.router.add_post("/graphql/", self._handle_query)
         app.router.add_route("*", "/{path:.*}", self._handle_other)
         self.server = TestServer(app, scheme="https")
@@ -54,6 +58,11 @@ class FakePortal:
 
     async def _handle_login(self, request: web.Request) -> web.StreamResponse:
         self.login_requests.append(await request.json())
+        # A real load balancer compares the value as it is, without unquoting.
+        cookies = request.headers.get("Cookie", "").split("; ")
+        if self.balancer and BALANCER_COOKIE not in cookies:
+            headers = {"Location": LOGIN_PATH, "Set-Cookie": BALANCER_COOKIE}
+            return web.Response(status=307, headers=headers)
         return await self.login_handler(request)
 
     async def _handle_query(self, request: web.Request) -> web.StreamResponse:
@@ -94,6 +103,9 @@ class FakePortal:
         data = {
             "meineDaten": {"personId": self.person_id},
             "meinSpeiseplan": self.plan,
+            "bestelluebersicht": self.overview.get(
+                (self.query_requests[-1]["variables"] or {}).get("kw", 0), []
+            ),
         }
         return web.json_response({"data": _select(data, selection)})
 
@@ -172,11 +184,12 @@ def respond(
     return handler
 
 
-def menu(
+def menu(  # noqa: PLR0913
     dish: str | None = "Nudeln",
     *,
     name: str = "Menü 1",
     ordered: int | None = None,
+    issued: int = 0,
     visible: bool = True,
     position: int = 1,
 ) -> dict[str, Any]:
@@ -187,7 +200,9 @@ def menu(
         "meinSpeiseplanShow": visible,
         "menuegruppe": {"bezeichnung": name},
         "hauptspeisen": [{"bezeichnung": dish}],
-        "meineBestellung": None if ordered is None else {"anzahl": ordered},
+        "meineBestellung": None
+        if ordered is None
+        else {"anzahl": ordered, "anzahlAusgegeben": issued},
     }
 
 

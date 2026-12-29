@@ -7,7 +7,7 @@ import aiohttp
 import pytest
 import trustme
 
-from custom_components.mensamax_plan.api import MensaMaxClient
+from custom_components.mensamax_plan.api import MensaMaxClient, create_cookie_jar
 
 from .portal import (
     FACILITY,
@@ -56,7 +56,8 @@ async def create_session(
         session = aiohttp.ClientSession(
             connector=aiohttp.TCPConnector(
                 resolver=PortalResolver(portal.server.port), ssl=context
-            )
+            ),
+            cookie_jar=create_cookie_jar(),
         )
         sessions.append(session)
         return session

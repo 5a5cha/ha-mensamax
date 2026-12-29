@@ -1,8 +1,8 @@
 # Konzept
 
-Stand 26.12.2026. Vom Maintainer freigegeben, danach gegen die
-[HA-Grundlagen](grundlagen-ha-integration.md) geprüft. Noch nichts am echten Portal getestet;
-Aussagen dazu stammen aus dem Quelltext anderer Projekte.
+Stand 28.12.2026. Vom Maintainer freigegeben, danach gegen die
+[HA-Grundlagen](grundlagen-ha-integration.md) geprüft. Anmeldung, Plan, „abgeholt“ und
+Bestellübersicht sind am echten Portal geprüft.
 
 ## Ziel
 
@@ -23,14 +23,25 @@ Pro Kind und Wochentag anzeigen, ob ein Essen bestellt ist und welches. Nur lese
 
 1. Anmeldung mit `POST /graphql/auth/login` (Projekt, Einrichtung, Benutzername, Passwort).
    Ersatzweg, falls das Portal ihn nicht anbietet: das Formular `Login.aspx`.
-2. Abfrage `meinSpeiseplan(von, bis)` unter `/graphql/`.
+   Der Lastverteiler des Portals beantwortet die erste Anfrage mit HTTP 307, einem Cookie und
+   derselben Adresse. Der Client wiederholt sie dann genau einmal; anderen Weiterleitungen folgt er
+   nicht. Das Cookie muss unverändert zurückgehen, deshalb nutzt jede Sitzung `create_cookie_jar()`
+   (aiohttp setzt manche Werte sonst in Anführungszeichen).
+2. Abfrage `meinSpeiseplan(von, bis)` unter `/graphql/`. Das ist der Speiseplan der App: alle Menüs
+   eines Tages, bei jedem die eigene Bestellung (`anzahl`) und die Ausgabe (`anzahlAusgegeben`).
+
+Die Bestellübersicht der App ist eine eigene Abfrage (`bestelluebersicht`, je Kalenderwoche). Nur das
+Prüfskript nutzt sie, zum Vergleich mit dem Speiseplan. Beide stimmten in zwei Schulwochen überein.
+Die Übersicht enthält zusätzlich die Ausgabezeit.
 
 Reauth nur bei eindeutig abgelehnter Anmeldung. Wartungsseiten, unerwartete Antworten und
 Zeitüberschreitungen gelten als Störung. Nach einer Ablehnung gibt es keine weiteren
 Anmeldeversuche, damit kein Konto gesperrt wird.
 
 Nach einer unbrauchbaren Antwort verwirft der Client seine Sitzung und meldet sich beim nächsten
-Abruf neu an. Grund: Wie das Portal eine abgelaufene Sitzung meldet, ist unbekannt.
+Abruf neu an. HTTP 500 mit GraphQL-Fehlern gilt als abgelehnte Sitzung, der Client meldet sich dann
+sofort einmal neu an: So antwortet das Portal ohne Anmeldung. Ob es eine abgelaufene Sitzung genauso
+meldet, ist noch unbekannt.
 
 ## Entitäten
 
@@ -41,11 +52,11 @@ Wochentage die neue Woche. „Heute“ und „morgen“ wechseln um Mitternacht 
 | --- | --- |
 | `ordered` | Mindestens ein Menü bestellt, auch wenn es inzwischen ausgeblendet ist |
 | `not_ordered` | Sichtbares Angebot, keine Bestellung |
-| `no_offer` | Tag geliefert, kein sichtbares Menü |
+| `no_offer` | Tag geliefert, kein sichtbares Menü (Wochenende: leere Liste, Ferien: `null`) |
 | `unknown` | Abruf klappt, aber der Tag fehlt oder ist unlesbar |
 | `unavailable` | Abruf gescheitert |
 
-Attribute: Datum, Gericht, Menüname. Anzeigen sollen `unknown` und `unavailable` beide als „nicht
+Attribute: Datum, Gericht, Menüname, abgeholt. Anzeigen sollen `unknown` und `unavailable` beide als „nicht
 abrufbar“ darstellen.
 
 ## Änderungen durch den Abgleich mit dem HA-Standard
@@ -66,10 +77,11 @@ abrufbar“ darstellen.
 
 ## Offen
 
-- **Portaladresse:** Nur die App ist bekannt, nicht der Server dahinter. Es gibt rund 20 Portale.
-  Die Zugangsdaten gehen nur an das bestätigte Portal, nie probeweise an mehrere.
+- **Andere Portale:** Es gibt rund 20, geprüft ist nur eines. Zugangsdaten gehen nur an das
+  eingetragene Portal, nie probeweise an mehrere.
 - Laufzeit des Tokens
-- Antwort des Portals bei abgelaufener Sitzung. Liefert es dann einen Plan ohne Bestellungen, sähe
-  das wie „nicht bestellt“ aus. Beim Test am echten Portal eine Abfrage ohne Anmeldung prüfen.
-- Ob leere Tage „Ferien“ von „Plan noch nicht veröffentlicht“ unterscheiden lassen
+- Antwort des Portals bei abgelaufener Sitzung. Ohne Anmeldung liefert es einen Fehler und keinen
+  Plan, der wie „nicht bestellt“ aussähe.
+- Ob sich „Ferien“ von „Plan noch nicht veröffentlicht“ unterscheiden lässt
+- Ob die Konto-Kennung über zwei Anmeldungen gleich bleibt
 - Nutzungsbedingungen des Portals vor der Veröffentlichung prüfen
