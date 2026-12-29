@@ -1,0 +1,282 @@
+{
+  "config": {
+    "abort": {
+      "already_configured": "Dieses Konto ist bereits eingerichtet.",
+      "unique_id_mismatch": "Diese Zugangsdaten gehören zu einem anderen Konto. Füge es als neuen Eintrag hinzu."
+    },
+    "error": {
+      "cannot_connect": "Das Portal ist nicht erreichbar. Prüfe die Portaladresse und versuche es später erneut.",
+      "invalid_auth": "Das Portal hat die Anmeldung abgelehnt. Prüfe Projekt, Einrichtung, Benutzername und Passwort. Zu viele Versuche könnten das Konto sperren.",
+      "invalid_host": "Gib nur den Hostnamen ein, zum Beispiel portal.example.com.",
+      "invalid_response": "Das Portal hat unerwartet geantwortet. Prüfe die Portaladresse oder versuche es später erneut."
+    },
+    "step": {
+      "reauth_confirm": {
+        "data": {
+          "password": "Passwort",
+          "username": "Benutzername"
+        },
+        "data_description": {
+          "password": "Das Passwort, mit dem du dich am Portal anmeldest.",
+          "username": "Der Benutzername, mit dem du dich am Portal anmeldest."
+        },
+        "description": "Das Portal hat die gespeicherten Zugangsdaten abgelehnt. Gib die aktuellen ein.",
+        "title": "Erneut anmelden"
+      },
+      "reconfigure": {
+        "data": {
+          "facility": "Einrichtung",
+          "host": "Portaladresse",
+          "password": "Passwort",
+          "project": "Projekt",
+          "username": "Benutzername"
+        },
+        "data_description": {
+          "facility": "Die Einrichtung aus deinem Zugangsschreiben oder von der Anmeldeseite des Portals.",
+          "host": "Der Hostname deines Portals, ohne https:// und ohne Pfad. Du siehst ihn auf der Anmeldeseite im Browser.",
+          "password": "Das Passwort, mit dem du dich am Portal anmeldest.",
+          "project": "Das Projekt aus deinem Zugangsschreiben oder von der Anmeldeseite des Portals.",
+          "username": "Der Benutzername, mit dem du dich am Portal anmeldest."
+        },
+        "description": "Ändere die Einstellungen dieses Kontos. Das Passwort musst du neu eingeben.",
+        "title": "Konto ändern"
+      },
+      "user": {
+        "data": {
+          "facility": "Einrichtung",
+          "host": "Portaladresse",
+          "password": "Passwort",
+          "project": "Projekt",
+          "username": "Benutzername"
+        },
+        "data_description": {
+          "facility": "Die Einrichtung aus deinem Zugangsschreiben oder von der Anmeldeseite des Portals.",
+          "host": "Der Hostname deines Portals, ohne https:// und ohne Pfad. Du siehst ihn auf der Anmeldeseite im Browser.",
+          "password": "Das Passwort, mit dem du dich am Portal anmeldest.",
+          "project": "Das Projekt aus deinem Zugangsschreiben oder von der Anmeldeseite des Portals.",
+          "username": "Der Benutzername, mit dem du dich am Portal anmeldest."
+        },
+        "description": "Gib die Zugangsdaten eines Kindes ein. Lege für jedes weitere Kind einen eigenen Eintrag an. Die Integration liest nur, sie bestellt und storniert nichts.",
+        "title": "MensaMax-Konto verbinden"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "friday": {
+        "name": "Freitag",
+        "state": {
+          "no_offer": "Kein Angebot",
+          "not_ordered": "Nicht bestellt",
+          "ordered": "Bestellt"
+        },
+        "state_attributes": {
+          "date": {
+            "name": "Datum"
+          },
+          "dish": {
+            "name": "Gericht"
+          },
+          "menu": {
+            "name": "Menü"
+          },
+          "picked_up": {
+            "name": "Abgeholt",
+            "state": {
+              "false": "Nein",
+              "true": "Ja"
+            }
+          },
+          "picked_up_at": {
+            "name": "Abgeholt um"
+          }
+        }
+      },
+      "monday": {
+        "name": "Montag",
+        "state": {
+          "no_offer": "Kein Angebot",
+          "not_ordered": "Nicht bestellt",
+          "ordered": "Bestellt"
+        },
+        "state_attributes": {
+          "date": {
+            "name": "Datum"
+          },
+          "dish": {
+            "name": "Gericht"
+          },
+          "menu": {
+            "name": "Menü"
+          },
+          "picked_up": {
+            "name": "Abgeholt",
+            "state": {
+              "false": "Nein",
+              "true": "Ja"
+            }
+          },
+          "picked_up_at": {
+            "name": "Abgeholt um"
+          }
+        }
+      },
+      "thursday": {
+        "name": "Donnerstag",
+        "state": {
+          "no_offer": "Kein Angebot",
+          "not_ordered": "Nicht bestellt",
+          "ordered": "Bestellt"
+        },
+        "state_attributes": {
+          "date": {
+            "name": "Datum"
+          },
+          "dish": {
+            "name": "Gericht"
+          },
+          "menu": {
+            "name": "Menü"
+          },
+          "picked_up": {
+            "name": "Abgeholt",
+            "state": {
+              "false": "Nein",
+              "true": "Ja"
+            }
+          },
+          "picked_up_at": {
+            "name": "Abgeholt um"
+          }
+        }
+      },
+      "today": {
+        "name": "Heute",
+        "state": {
+          "no_offer": "Kein Angebot",
+          "not_ordered": "Nicht bestellt",
+          "ordered": "Bestellt"
+        },
+        "state_attributes": {
+          "date": {
+            "name": "Datum"
+          },
+          "dish": {
+            "name": "Gericht"
+          },
+          "menu": {
+            "name": "Menü"
+          },
+          "picked_up": {
+            "name": "Abgeholt",
+            "state": {
+              "false": "Nein",
+              "true": "Ja"
+            }
+          },
+          "picked_up_at": {
+            "name": "Abgeholt um"
+          }
+        }
+      },
+      "tomorrow": {
+        "name": "Morgen",
+        "state": {
+          "no_offer": "Kein Angebot",
+          "not_ordered": "Nicht bestellt",
+          "ordered": "Bestellt"
+        },
+        "state_attributes": {
+          "date": {
+            "name": "Datum"
+          },
+          "dish": {
+            "name": "Gericht"
+          },
+          "menu": {
+            "name": "Menü"
+          },
+          "picked_up": {
+            "name": "Abgeholt",
+            "state": {
+              "false": "Nein",
+              "true": "Ja"
+            }
+          },
+          "picked_up_at": {
+            "name": "Abgeholt um"
+          }
+        }
+      },
+      "tuesday": {
+        "name": "Dienstag",
+        "state": {
+          "no_offer": "Kein Angebot",
+          "not_ordered": "Nicht bestellt",
+          "ordered": "Bestellt"
+        },
+        "state_attributes": {
+          "date": {
+            "name": "Datum"
+          },
+          "dish": {
+            "name": "Gericht"
+          },
+          "menu": {
+            "name": "Menü"
+          },
+          "picked_up": {
+            "name": "Abgeholt",
+            "state": {
+              "false": "Nein",
+              "true": "Ja"
+            }
+          },
+          "picked_up_at": {
+            "name": "Abgeholt um"
+          }
+        }
+      },
+      "wednesday": {
+        "name": "Mittwoch",
+        "state": {
+          "no_offer": "Kein Angebot",
+          "not_ordered": "Nicht bestellt",
+          "ordered": "Bestellt"
+        },
+        "state_attributes": {
+          "date": {
+            "name": "Datum"
+          },
+          "dish": {
+            "name": "Gericht"
+          },
+          "menu": {
+            "name": "Menü"
+          },
+          "picked_up": {
+            "name": "Abgeholt",
+            "state": {
+              "false": "Nein",
+              "true": "Ja"
+            }
+          },
+          "picked_up_at": {
+            "name": "Abgeholt um"
+          }
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "Das Portal ist nicht erreichbar."
+    },
+    "invalid_auth": {
+      "message": "Das Portal hat die Zugangsdaten abgelehnt."
+    },
+    "invalid_response": {
+      "message": "Das Portal hat unerwartet geantwortet."
+    }
+  }
+}

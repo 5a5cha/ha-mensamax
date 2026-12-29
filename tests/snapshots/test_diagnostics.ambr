@@ -1,0 +1,38 @@
+# serializer version: 1
+# name: test_diagnostics
+  dict({
+    'days': dict({
+      '2026-03-04': dict({
+        'has_pickup_time': list([
+          False,
+        ]),
+        'orders': 1,
+        'picked_up': list([
+          True,
+        ]),
+        'status': 'ordered',
+      }),
+      '2026-03-05': dict({
+        'has_pickup_time': list([
+        ]),
+        'orders': 0,
+        'picked_up': list([
+        ]),
+        'status': 'not_ordered',
+      }),
+    }),
+    'entry': dict({
+      'data': dict({
+        'facility': '**REDACTED**',
+        'host': 'portal.example.com',
+        'password': '**REDACTED**',
+        'project': '**REDACTED**',
+        'username': '**REDACTED**',
+      }),
+      'title': '**REDACTED**',
+      'unique_id': '**REDACTED**',
+    }),
+    'last_error': 'UpdateFailed',
+    'last_update_success': False,
+  })
+# ---

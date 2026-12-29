@@ -1,0 +1,62 @@
+{
+  "entity": {
+    "sensor": {
+      "friday": {
+        "default": "mdi:silverware-fork-knife",
+        "state": {
+          "no_offer": "mdi:calendar-blank",
+          "not_ordered": "mdi:food-off",
+          "ordered": "mdi:food"
+        }
+      },
+      "monday": {
+        "default": "mdi:silverware-fork-knife",
+        "state": {
+          "no_offer": "mdi:calendar-blank",
+          "not_ordered": "mdi:food-off",
+          "ordered": "mdi:food"
+        }
+      },
+      "thursday": {
+        "default": "mdi:silverware-fork-knife",
+        "state": {
+          "no_offer": "mdi:calendar-blank",
+          "not_ordered": "mdi:food-off",
+          "ordered": "mdi:food"
+        }
+      },
+      "today": {
+        "default": "mdi:silverware-fork-knife",
+        "state": {
+          "no_offer": "mdi:calendar-blank",
+          "not_ordered": "mdi:food-off",
+          "ordered": "mdi:food"
+        }
+      },
+      "tomorrow": {
+        "default": "mdi:silverware-fork-knife",
+        "state": {
+          "no_offer": "mdi:calendar-blank",
+          "not_ordered": "mdi:food-off",
+          "ordered": "mdi:food"
+        }
+      },
+      "tuesday": {
+        "default": "mdi:silverware-fork-knife",
+        "state": {
+          "no_offer": "mdi:calendar-blank",
+          "not_ordered": "mdi:food-off",
+          "ordered": "mdi:food"
+        }
+      },
+      "wednesday": {
+        "default": "mdi:silverware-fork-knife",
+        "state": {
+          "no_offer": "mdi:calendar-blank",
+          "not_ordered": "mdi:food-off",
+          "ordered": "mdi:food"
+        }
+      }
+    }
+  }
+}

@@ -3,8 +3,8 @@
 Zeigt pro Kind und Wochentag, ob im Schulessen-Portal MensaMax ein Essen bestellt ist und welches.
 Die Integration liest nur. Sie bestellt und storniert nichts.
 
-**Stand:** in Entwicklung, noch nicht nutzbar. Der Portal-Client ist gebaut, aber nicht am echten
-Portal getestet.
+**Stand:** in Entwicklung, noch nicht veröffentlicht. Der Portal-Client ist an einem echten Portal
+geprüft, die Integration bisher nur mit automatischen Tests.
 
 Inoffizielles Projekt, nicht verbunden mit MensaMax oder ParentPay.
 

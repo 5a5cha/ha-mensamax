@@ -859,3 +859,86 @@ def test_client_without_home_assistant() -> None:
     """Test that the client does not import Home Assistant."""
     assert api.__file__ is not None
     assert "homeassistant" not in Path(api.__file__).read_text(encoding="utf-8")
+
+
+# Pickup times
+
+
+@pytest.mark.parametrize(
+    ("time_text", "expected"),
+    [
+        ("2026-03-02T12:34:00+01:00", "2026-03-02T12:34:00+01:00"),
+        ("2026-03-02T11:34:00Z", "2026-03-02T12:34:00+01:00"),
+        ("2026-03-02T12:34:00", "2026-03-02T12:34:00+01:00"),
+        ("2026-03-02", None),
+        ("0001-01-01T00:00:00+14:00", None),
+        ("0001-01-01T00:00:00", None),
+        ("2026-03-03T12:34:00", None),
+        ("Tomorrow", None),
+        ("", None),
+        (None, None),
+        (7, None),
+    ],
+)
+async def test_pickup_times(
+    client: MensaMaxClient, portal: FakePortal, time_text: Any, expected: str | None
+) -> None:
+    """Test the pickup time, with unreadable entries around it."""
+    portal.plan = [
+        entry(MONDAY_TEXT, menu(ordered=1, issued=1, position=7)),
+        entry(TUESDAY_TEXT, menu(ordered=1, position=8), {**menu(), "id": None}),
+    ]
+    portal.overview = {
+        10: [
+            None,
+            {"bestellungen": None},
+            {
+                "bestellungen": [
+                    None,
+                    {"tblMenueId": None, "ausgabedatum": MONDAY_TEXT},
+                    {"tblMenueId": 7, "ausgabedatum": time_text},
+                    {"tblMenueId": 8, "ausgabedatum": MONDAY_TEXT},
+                ]
+            },
+        ]
+    }
+    plan = await client.async_get_plan(MONDAY, FRIDAY)
+    result = await client.async_add_pickup_times(plan)
+    (meal,) = result[MONDAY].meals
+    assert (meal.picked_up_at and meal.picked_up_at.isoformat()) == expected
+    assert result[TUESDAY] == plan[TUESDAY]
+    assert portal.query_requests[-1]["variables"] == {"kw": 10, "year": 2026}
+    assert len(portal.query_requests) == 2
+
+
+async def test_pickup_times_of_equal_menus(
+    client: MensaMaxClient, portal: FakePortal
+) -> None:
+    """Test two days with the same menu ID, and two pickups on one day."""
+    portal.plan = [
+        entry(day, menu(ordered=2, issued=2)) for day in (MONDAY_TEXT, TUESDAY_TEXT)
+    ]
+    portal.overview = {
+        10: [
+            {
+                "bestellungen": [
+                    {"tblMenueId": 1, "ausgabedatum": f"2026-03-{time}:00+01:00"}
+                    for time in ("02T12:15", "02T12:10", "02T12:30", "03T12:35")
+                ]
+            }
+        ]
+    }
+    plan = await client.async_get_plan(MONDAY, FRIDAY)
+    result = await client.async_add_pickup_times(plan)
+    times = [meal.picked_up_at for day in result.values() for meal in day.meals]
+    assert [f"{time:%d %H:%M}" for time in times if time] == ["02 12:10", "03 12:35"]
+
+
+async def test_pickup_times_not_needed(
+    client: MensaMaxClient, portal: FakePortal
+) -> None:
+    """Test that nothing is requested without a pickup."""
+    portal.plan = [entry(MONDAY_TEXT, menu(ordered=1))]
+    plan = await client.async_get_plan(MONDAY, FRIDAY)
+    assert await client.async_add_pickup_times(plan) == plan
+    assert len(portal.query_requests) == 1

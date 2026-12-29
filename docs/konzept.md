@@ -30,9 +30,10 @@ Pro Kind und Wochentag anzeigen, ob ein Essen bestellt ist und welches. Nur lese
 2. Abfrage `meinSpeiseplan(von, bis)` unter `/graphql/`. Das ist der Speiseplan der App: alle Menüs
    eines Tages, bei jedem die eigene Bestellung (`anzahl`) und die Ausgabe (`anzahlAusgegeben`).
 
-Die Bestellübersicht der App ist eine eigene Abfrage (`bestelluebersicht`, je Kalenderwoche). Nur das
-Prüfskript nutzt sie, zum Vergleich mit dem Speiseplan. Beide stimmten in zwei Schulwochen überein.
-Die Übersicht enthält zusätzlich die Ausgabezeit.
+Die Bestellübersicht der App ist eine eigene Abfrage (`bestelluebersicht`, je Kalenderwoche). Beide
+stimmten in zwei Schulwochen überein. Die Übersicht enthält zusätzlich die Ausgabezeit. Der Client fragt
+sie nur für Wochen ab, in denen laut Speiseplan etwas abgeholt wurde. Scheitert das, fehlt nur die
+Uhrzeit.
 
 Reauth nur bei eindeutig abgelehnter Anmeldung. Wartungsseiten, unerwartete Antworten und
 Zeitüberschreitungen gelten als Störung. Nach einer Ablehnung gibt es keine weiteren
@@ -56,7 +57,7 @@ Wochentage die neue Woche. „Heute“ und „morgen“ wechseln um Mitternacht 
 | `unknown` | Abruf klappt, aber der Tag fehlt oder ist unlesbar |
 | `unavailable` | Abruf gescheitert |
 
-Attribute: Datum, Gericht, Menüname, abgeholt. Anzeigen sollen `unknown` und `unavailable` beide als „nicht
+Attribute: Datum, Gericht, Menüname, abgeholt, Ausgabezeit. Anzeigen sollen `unknown` und `unavailable` beide als „nicht
 abrufbar“ darstellen.
 
 ## Änderungen durch den Abgleich mit dem HA-Standard

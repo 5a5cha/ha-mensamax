@@ -66,8 +66,7 @@ Branch `feat/integration`.
 - **Eindeutige Kennung:** `<Projekt klein>_<personId>`. Es ist nicht bekannt, ob `personId` über
   mehrere Projekte eindeutig ist. Der Hostname gehört nicht hinein, weil er sich ändern darf.
 - **Sitzung:** eigene Sitzung mit `async_create_clientsession(auto_cleanup=False,
-  cookie_jar=create_cookie_jar())`, danach
-  `detach()`. Sonst sammeln sich bei jedem Versuch Sitzungen an.
+  cookie_jar=create_cookie_jar())`, danach `detach()`. Sonst sammeln sich bei jedem Versuch Sitzungen an.
 
 | Fehler des Clients | Meldung im Dialog |
 | --- | --- |
@@ -99,14 +98,15 @@ Branch `feat/integration`.
 - Ein Gerät je Eintrag mit `DeviceEntryType.SERVICE`.
 - Wochentage zeigen Montag bis Freitag die laufende Woche, ab Samstag die nächste.
 - Fehlt der Tag in den Daten, ist der Zustand `unknown`. Scheitert der Abruf, ist er `unavailable`.
-- Attribute: `date` immer; `dish`, `menu` und `picked_up` nur bei `ordered`. Mehrere Bestellungen werden mit
-  ` / ` verbunden, ein fehlender Name bleibt leer (`null`).
+- Attribute: `date` immer; `dish`, `menu`, `picked_up` und `picked_up_at` nur bei `ordered`. Mehrere
+  Bestellungen werden mit ` / ` verbunden, ein fehlender Name bleibt leer (`null`).
 - `picked_up` ist wahr, wenn mindestens ein bestelltes Essen ausgegeben wurde, und leer, wenn das
-  Portal dazu nichts sagt.
+  Portal dazu nichts sagt. `picked_up_at` ist die früheste Ausgabezeit. Sie kommt aus der
+  Bestellübersicht; scheitert nur diese Abfrage, bleibt sie leer.
 
 ### Diagnose
 
-- Enthält Hostname, je Tag Status und Anzahl der Bestellungen, Erfolg des letzten Abrufs und die Art
+- Enthält Hostname, je Tag Status und Anzahl der Bestellungen, abgeholt ja/nein, Erfolg des letzten Abrufs und die Art
   des letzten Fehlers.
 - Geschwärzt: Projekt, Einrichtung, Benutzername, Passwort, Titel und eindeutige Kennung. Gerichte
   werden weggelassen.

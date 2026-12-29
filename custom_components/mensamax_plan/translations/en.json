@@ -1,0 +1,282 @@
+{
+  "config": {
+    "abort": {
+      "already_configured": "This account is already configured.",
+      "unique_id_mismatch": "These credentials belong to a different account. Add that account as a new entry."
+    },
+    "error": {
+      "cannot_connect": "The portal cannot be reached. Check the portal address and try again later.",
+      "invalid_auth": "The portal rejected the login. Check project, facility, username and password. Too many attempts could lock the account.",
+      "invalid_host": "Enter only the host name, for example portal.example.com.",
+      "invalid_response": "The portal sent an unexpected answer. Check the portal address or try again later."
+    },
+    "step": {
+      "reauth_confirm": {
+        "data": {
+          "password": "Password",
+          "username": "Username"
+        },
+        "data_description": {
+          "password": "The password that you use to log in to the portal.",
+          "username": "The username that you use to log in to the portal."
+        },
+        "description": "The portal rejected the stored credentials. Enter the current ones.",
+        "title": "Log in again"
+      },
+      "reconfigure": {
+        "data": {
+          "facility": "Facility",
+          "host": "Portal address",
+          "password": "Password",
+          "project": "Project",
+          "username": "Username"
+        },
+        "data_description": {
+          "facility": "The facility (Einrichtung) from your login letter or from the login page of the portal.",
+          "host": "The host name of your portal, without https:// and without a path. You see it in the browser on the login page.",
+          "password": "The password that you use to log in to the portal.",
+          "project": "The project (Projekt) from your login letter or from the login page of the portal.",
+          "username": "The username that you use to log in to the portal."
+        },
+        "description": "Change the settings of this account. The password has to be entered again.",
+        "title": "Change account"
+      },
+      "user": {
+        "data": {
+          "facility": "Facility",
+          "host": "Portal address",
+          "password": "Password",
+          "project": "Project",
+          "username": "Username"
+        },
+        "data_description": {
+          "facility": "The facility (Einrichtung) from your login letter or from the login page of the portal.",
+          "host": "The host name of your portal, without https:// and without a path. You see it in the browser on the login page.",
+          "password": "The password that you use to log in to the portal.",
+          "project": "The project (Projekt) from your login letter or from the login page of the portal.",
+          "username": "The username that you use to log in to the portal."
+        },
+        "description": "Enter the credentials of one child. Add another entry for each further child. The integration only reads, it never orders or cancels meals.",
+        "title": "Connect MensaMax account"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "friday": {
+        "name": "Friday",
+        "state": {
+          "no_offer": "No meals offered",
+          "not_ordered": "Not ordered",
+          "ordered": "Ordered"
+        },
+        "state_attributes": {
+          "date": {
+            "name": "Date"
+          },
+          "dish": {
+            "name": "Dish"
+          },
+          "menu": {
+            "name": "Menu"
+          },
+          "picked_up": {
+            "name": "Picked up",
+            "state": {
+              "false": "No",
+              "true": "Yes"
+            }
+          },
+          "picked_up_at": {
+            "name": "Picked up at"
+          }
+        }
+      },
+      "monday": {
+        "name": "Monday",
+        "state": {
+          "no_offer": "No meals offered",
+          "not_ordered": "Not ordered",
+          "ordered": "Ordered"
+        },
+        "state_attributes": {
+          "date": {
+            "name": "Date"
+          },
+          "dish": {
+            "name": "Dish"
+          },
+          "menu": {
+            "name": "Menu"
+          },
+          "picked_up": {
+            "name": "Picked up",
+            "state": {
+              "false": "No",
+              "true": "Yes"
+            }
+          },
+          "picked_up_at": {
+            "name": "Picked up at"
+          }
+        }
+      },
+      "thursday": {
+        "name": "Thursday",
+        "state": {
+          "no_offer": "No meals offered",
+          "not_ordered": "Not ordered",
+          "ordered": "Ordered"
+        },
+        "state_attributes": {
+          "date": {
+            "name": "Date"
+          },
+          "dish": {
+            "name": "Dish"
+          },
+          "menu": {
+            "name": "Menu"
+          },
+          "picked_up": {
+            "name": "Picked up",
+            "state": {
+              "false": "No",
+              "true": "Yes"
+            }
+          },
+          "picked_up_at": {
+            "name": "Picked up at"
+          }
+        }
+      },
+      "today": {
+        "name": "Today",
+        "state": {
+          "no_offer": "No meals offered",
+          "not_ordered": "Not ordered",
+          "ordered": "Ordered"
+        },
+        "state_attributes": {
+          "date": {
+            "name": "Date"
+          },
+          "dish": {
+            "name": "Dish"
+          },
+          "menu": {
+            "name": "Menu"
+          },
+          "picked_up": {
+            "name": "Picked up",
+            "state": {
+              "false": "No",
+              "true": "Yes"
+            }
+          },
+          "picked_up_at": {
+            "name": "Picked up at"
+          }
+        }
+      },
+      "tomorrow": {
+        "name": "Tomorrow",
+        "state": {
+          "no_offer": "No meals offered",
+          "not_ordered": "Not ordered",
+          "ordered": "Ordered"
+        },
+        "state_attributes": {
+          "date": {
+            "name": "Date"
+          },
+          "dish": {
+            "name": "Dish"
+          },
+          "menu": {
+            "name": "Menu"
+          },
+          "picked_up": {
+            "name": "Picked up",
+            "state": {
+              "false": "No",
+              "true": "Yes"
+            }
+          },
+          "picked_up_at": {
+            "name": "Picked up at"
+          }
+        }
+      },
+      "tuesday": {
+        "name": "Tuesday",
+        "state": {
+          "no_offer": "No meals offered",
+          "not_ordered": "Not ordered",
+          "ordered": "Ordered"
+        },
+        "state_attributes": {
+          "date": {
+            "name": "Date"
+          },
+          "dish": {
+            "name": "Dish"
+          },
+          "menu": {
+            "name": "Menu"
+          },
+          "picked_up": {
+            "name": "Picked up",
+            "state": {
+              "false": "No",
+              "true": "Yes"
+            }
+          },
+          "picked_up_at": {
+            "name": "Picked up at"
+          }
+        }
+      },
+      "wednesday": {
+        "name": "Wednesday",
+        "state": {
+          "no_offer": "No meals offered",
+          "not_ordered": "Not ordered",
+          "ordered": "Ordered"
+        },
+        "state_attributes": {
+          "date": {
+            "name": "Date"
+          },
+          "dish": {
+            "name": "Dish"
+          },
+          "menu": {
+            "name": "Menu"
+          },
+          "picked_up": {
+            "name": "Picked up",
+            "state": {
+              "false": "No",
+              "true": "Yes"
+            }
+          },
+          "picked_up_at": {
+            "name": "Picked up at"
+          }
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "The portal cannot be reached."
+    },
+    "invalid_auth": {
+      "message": "The portal rejected the credentials."
+    },
+    "invalid_response": {
+      "message": "The portal sent an unexpected answer."
+    }
+  }
+}

@@ -8,7 +8,7 @@ import json
 import logging
 import re
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime, time
 from enum import StrEnum
 from http import HTTPStatus
@@ -73,6 +73,14 @@ query MealPlan($von: DateTime!, $bis: DateTime!) {
 }
 """
 
+_PICKUP_QUERY: Final = """
+query Pickups($kw: Int!, $year: Int!) {
+  bestelluebersicht(kw: $kw, year: $year) {
+    bestellungen { tblMenueId ausgabedatum }
+  }
+}
+"""
+
 
 class MensaMaxError(Exception):
     """Base class for all errors of this client."""
@@ -109,6 +117,8 @@ class OrderedMeal:
     dish: str | None
     menu: str | None
     picked_up: bool | None  # None if the portal does not say
+    picked_up_at: datetime | None = None  # see async_add_pickup_times
+    menu_id: str | None = field(default=None, compare=False, repr=False)
 
 
 @dataclass(frozen=True, slots=True)
@@ -199,6 +209,41 @@ class MensaMaxClient:
             day: plan
             for day, plan in _parse_plan(entries).items()
             if start <= day <= end
+        }
+
+    async def async_add_pickup_times(
+        self, plan: Mapping[date, DayPlan]
+    ) -> dict[date, DayPlan]:
+        """Return the plan with the time of each pickup, if the portal has one.
+
+        This takes one query for each calendar week with a pickup.
+        """
+        weeks = {
+            day.isocalendar()[:2]
+            for day, day_plan in plan.items()
+            if any(meal.picked_up for meal in day_plan.meals)
+        }
+        # Placeholders like the year 1 match no day of the plan.
+        times: dict[tuple[date, str | None], datetime] = {}
+        for year, week in sorted(weeks):
+            # The plan was just loaded, so a new login would not help here.
+            pickups = await self._async_execute(
+                _PICKUP_QUERY, {"kw": week, "year": year}, _extract_pickup_times
+            )
+            for menu_id, moment in pickups:
+                key = (moment.date(), menu_id)
+                times[key] = min(moment, times.get(key, moment))
+        return {
+            day: replace(
+                day_plan,
+                meals=tuple(
+                    replace(meal, picked_up_at=times.get((day, meal.menu_id)))
+                    if meal.picked_up
+                    else meal
+                    for meal in day_plan.meals
+                ),
+            )
+            for day, day_plan in plan.items()
         }
 
     async def _async_login(self) -> None:
@@ -332,6 +377,9 @@ class MensaMaxClient:
             error = MensaMaxConnectionError(
                 f"Cannot reach the portal ({type(err).__name__})"
             )
+        except ValueError:  # after ClientError, some of those are both
+            # Sessions of Home Assistant parse the target of a redirect.
+            error = MensaMaxResponseError("The portal sent an invalid redirect")
         raise error
 
 
@@ -384,6 +432,24 @@ def _extract_plan(data: dict[str, Any]) -> list[Any]:
     if not isinstance(entries, list):
         raise MensaMaxResponseError("The answer contains no meal plan")
     return entries
+
+
+def _extract_pickup_times(data: dict[str, Any]) -> list[tuple[str, datetime]]:
+    """Return menu IDs with a pickup time, without those that cannot be read."""
+    entries = data.get("bestelluebersicht")
+    if not isinstance(entries, list):
+        raise MensaMaxResponseError("The answer contains no order overview")
+    pickups: list[tuple[str, datetime]] = []
+    for entry in entries:
+        orders = entry.get("bestellungen") if isinstance(entry, dict) else None
+        for order in orders if isinstance(orders, list) else []:
+            if not isinstance(order, dict):
+                continue
+            menu_id = _parse_menu_id(order.get("tblMenueId"))
+            moment = _parse_time(order.get("ausgabedatum"))
+            if menu_id is not None and moment is not None:
+                pickups.append((menu_id, moment))
+    return pickups
 
 
 def _is_session_rejected(answer: _Answer, errors: Any) -> bool:
@@ -468,6 +534,7 @@ def _parse_menus(day: date, menus: Any) -> DayPlan | None:
                 dish=_join_names(menu.get("hauptspeisen")),
                 menu=_join_names([menu.get("menuegruppe")]),
                 picked_up=_parse_picked_up(menu["meineBestellung"]),
+                menu_id=_parse_menu_id(menu.get("id")),
             )
             for menu in ordered
         )
@@ -486,6 +553,26 @@ def _parse_order_count(menu: dict[str, Any]) -> int | None:
     if not isinstance(count, int) or isinstance(count, bool) or count < 0:
         return None
     return count
+
+
+def _parse_menu_id(value: Any) -> str | None:
+    """Return the ID of a menu as text."""
+    if isinstance(value, int | str) and not isinstance(value, bool):
+        return str(value) or None
+    return None
+
+
+def _parse_time(text: Any) -> datetime | None:
+    """Return a time, at the school if it has no time zone."""
+    if not isinstance(text, str) or "T" not in text:
+        return None
+    try:
+        moment = datetime.fromisoformat(text)
+        if moment.tzinfo is None:
+            moment = moment.replace(tzinfo=_PORTAL_TIME_ZONE)
+        return moment.astimezone(_PORTAL_TIME_ZONE)
+    except ValueError, OverflowError:
+        return None
 
 
 def _parse_picked_up(order: dict[str, Any]) -> bool | None:
