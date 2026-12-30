@@ -97,5 +97,6 @@ unlesbar sind. Verlässlich unterscheiden das nur die Sensoren.
 - Antwort des Portals bei abgelaufener Sitzung. Ohne Anmeldung liefert es einen Fehler und keinen
   Plan, der wie „nicht bestellt“ aussähe.
 - Ob sich „Ferien“ von „Plan noch nicht veröffentlicht“ unterscheiden lässt
-- Wie weit das Portal Bestellungen rückwirkend liefert
+- Ob das Portal auch Bestellungen aus früheren Schuljahren liefert. Geprüft ist der Kalender bis zum
+  Beginn des laufenden Schuljahres und mit künftigen Bestellungen.
 - Nutzungsbedingungen des Portals vor der Veröffentlichung prüfen

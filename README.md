@@ -4,8 +4,8 @@ Zeigt pro Kind und Wochentag, ob im Schulessen-Portal MensaMax ein Essen bestell
 Ein Kalender zeigt auch vergangene und künftige Bestellungen.
 Die Integration liest nur. Sie bestellt und storniert nichts.
 
-**Stand:** in Entwicklung, noch nicht veröffentlicht. Portal-Client und Einrichtung sind an einem
-echten Portal geprüft, der Kalender bisher nur mit automatischen Tests.
+**Stand:** in Entwicklung, noch nicht veröffentlicht. Portal-Client, Einrichtung und
+Kalender sind an einem echten Portal geprüft, die Sensoren noch nicht an Schultagen.
 
 Inoffizielles Projekt, nicht verbunden mit MensaMax oder ParentPay.
 
