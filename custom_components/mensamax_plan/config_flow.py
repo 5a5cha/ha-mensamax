@@ -1,4 +1,4 @@
-"""Config flow for the MensaMax Plan integration."""
+"""Config flow for the MensaMax integration."""
 
 from collections.abc import Mapping
 from typing import Any, override

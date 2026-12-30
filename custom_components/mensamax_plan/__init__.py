@@ -1,4 +1,4 @@
-"""The MensaMax Plan integration."""
+"""The MensaMax integration."""
 
 from datetime import datetime
 

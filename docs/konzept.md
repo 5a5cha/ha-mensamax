@@ -12,6 +12,7 @@ Pro Kind und Wochentag anzeigen, ob ein Essen bestellt ist und welches. Nur lese
 
 | Thema | Entscheidung | Grund |
 | --- | --- | --- |
+| Name | MensaMax | Kurz und so heißt auch das Portal; das README nennt das Projekt inoffiziell |
 | Domain | `mensamax_plan` | `mensamax` und `schulessen` sind von anderen eigenen Integrationen belegt |
 | Lizenz | MIT | Üblich bei eigenen Integrationen, vom Katalog akzeptiert |
 | Mehrere Kinder | Ein Config Entry je Zugang, eigene Sitzung mit eigenem Cookie-Speicher | Subentries können kein Reauth |

@@ -1,4 +1,4 @@
-"""Diagnostics for the MensaMax Plan integration."""
+"""Diagnostics for the MensaMax integration."""
 
 from typing import Any
 

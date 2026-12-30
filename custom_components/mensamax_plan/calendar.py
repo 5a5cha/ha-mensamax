@@ -1,4 +1,4 @@
-"""Calendar for the MensaMax Plan integration."""
+"""Calendar for the MensaMax integration."""
 
 from collections.abc import Mapping
 from datetime import date, datetime, timedelta

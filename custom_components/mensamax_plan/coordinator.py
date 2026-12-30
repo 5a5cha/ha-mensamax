@@ -1,4 +1,4 @@
-"""Data update coordinator for the MensaMax Plan integration."""
+"""Data update coordinator for the MensaMax integration."""
 
 import logging
 from datetime import date, timedelta

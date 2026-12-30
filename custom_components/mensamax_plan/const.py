@@ -1,4 +1,4 @@
-"""Constants for the MensaMax Plan integration."""
+"""Constants for the MensaMax integration."""
 
 from typing import Final
 

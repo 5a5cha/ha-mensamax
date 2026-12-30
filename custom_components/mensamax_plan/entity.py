@@ -1,4 +1,4 @@
-"""Base entity for the MensaMax Plan integration."""
+"""Base entity for the MensaMax integration."""
 
 from homeassistant.const import CONF_HOST
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo

@@ -1,6 +1,6 @@
 <img src="custom_components/mensamax_plan/brand/icon.png" alt="" width="96">
 
-# MensaMax Plan für Home Assistant
+# MensaMax für Home Assistant
 
 Zeigt pro Kind und Wochentag, ob im Schulessen-Portal MensaMax ein Essen bestellt ist und welches.
 Ein Kalender zeigt auch vergangene und künftige Bestellungen.
@@ -49,7 +49,7 @@ Zum Aktualisieren ersetzt du den Ordner und startest neu.
 
 ## Einrichtung
 
-Öffne **Einstellungen → Geräte & Dienste → Integration hinzufügen** und wähle **MensaMax Plan**.
+Öffne **Einstellungen → Geräte & Dienste → Integration hinzufügen** und wähle **MensaMax**.
 
 | Feld | Eingabe |
 | --- | --- |
@@ -126,7 +126,7 @@ nicht enthalten, Portaladresse und Bestelltage schon.
 
 ## Entfernen
 
-1. Lösche unter **Geräte & Dienste → MensaMax Plan** alle Einträge.
+1. Lösche unter **Geräte & Dienste → MensaMax** alle Einträge.
 2. Lösche den Ordner `custom_components/mensamax_plan` und starte Home Assistant neu.
 
 ## Entwicklung

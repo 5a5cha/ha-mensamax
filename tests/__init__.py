@@ -1,1 +1,1 @@
-"""Tests for the MensaMax Plan integration."""
+"""Tests for the MensaMax integration."""

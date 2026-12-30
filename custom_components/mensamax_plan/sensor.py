@@ -1,4 +1,4 @@
-"""Sensors for the MensaMax Plan integration."""
+"""Sensors for the MensaMax integration."""
 
 from collections.abc import Callable
 from dataclasses import dataclass

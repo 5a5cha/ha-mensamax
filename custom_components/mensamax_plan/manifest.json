@@ -1,6 +1,6 @@
 {
   "domain": "mensamax_plan",
-  "name": "MensaMax Plan",
+  "name": "MensaMax",
   "categories": ["productivity_information"],
   "codeowners": ["@5a5cha"],
   "config_flow": true,
