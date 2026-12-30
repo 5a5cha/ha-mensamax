@@ -1,10 +1,11 @@
 # MensaMax Plan für Home Assistant
 
 Zeigt pro Kind und Wochentag, ob im Schulessen-Portal MensaMax ein Essen bestellt ist und welches.
+Ein Kalender zeigt auch vergangene und künftige Bestellungen.
 Die Integration liest nur. Sie bestellt und storniert nichts.
 
-**Stand:** in Entwicklung, noch nicht veröffentlicht. Der Portal-Client ist an einem echten Portal
-geprüft, die Integration bisher nur mit automatischen Tests.
+**Stand:** in Entwicklung, noch nicht veröffentlicht. Portal-Client und Einrichtung sind an einem
+echten Portal geprüft, der Kalender bisher nur mit automatischen Tests.
 
 Inoffizielles Projekt, nicht verbunden mit MensaMax oder ParentPay.
 

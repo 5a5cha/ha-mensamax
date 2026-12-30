@@ -11,7 +11,7 @@ from .api import MensaMaxClient, create_cookie_jar
 from .const import CONF_FACILITY, CONF_PROJECT
 from .coordinator import MensaMaxConfigEntry, MensaMaxCoordinator
 
-PLATFORMS = [Platform.SENSOR]
+PLATFORMS = [Platform.CALENDAR, Platform.SENSOR]
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: MensaMaxConfigEntry) -> None:
@@ -33,7 +33,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: MensaMaxConfigEntry) -> 
 
     @callback
     def async_start_day(_now: datetime) -> None:
-        """Move the sensors to the new day. The data covers it already."""
+        """Move the entities to the new day. The data covers it already."""
         coordinator.async_update_listeners()
 
     entry.async_on_unload(

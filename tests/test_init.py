@@ -152,7 +152,7 @@ async def test_states(
 async def test_device(
     hass: HomeAssistant, integration: FakePortal, config_entry: MockConfigEntry
 ) -> None:
-    """Test one device with seven sensors."""
+    """Test one device with seven sensors and a calendar."""
     await _set_up(hass, config_entry)
     device = dr.async_get(hass).async_get_device_by_identifier(
         (DOMAIN, f"{PROJECT}_4711"), config_entry.entry_id
@@ -162,7 +162,7 @@ async def test_device(
     assert device.entry_type is dr.DeviceEntryType.SERVICE
     entities = er.async_entries_for_device(er.async_get(hass), device.id)
     assert {entity.unique_id for entity in entities} == {
-        f"{PROJECT}_4711_{key}" for key in (*WEEKDAYS, "today", "tomorrow")
+        f"{PROJECT}_4711_{key}" for key in (*WEEKDAYS, "today", "tomorrow", "meals")
     }
 
 

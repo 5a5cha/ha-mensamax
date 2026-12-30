@@ -1,5 +1,10 @@
 {
   "entity": {
+    "calendar": {
+      "meals": {
+        "default": "mdi:silverware-fork-knife"
+      }
+    },
     "sensor": {
       "friday": {
         "default": "mdi:silverware-fork-knife",

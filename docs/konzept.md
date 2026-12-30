@@ -1,6 +1,6 @@
 # Konzept
 
-Stand 28.12.2026. Vom Maintainer freigegeben, danach gegen die
+Stand 30.12.2026. Vom Maintainer freigegeben, danach gegen die
 [HA-Grundlagen](grundlagen-ha-integration.md) geprüft. Anmeldung, Plan, „abgeholt“ und
 Bestellübersicht sind am echten Portal geprüft.
 
@@ -35,6 +35,8 @@ stimmten in zwei Schulwochen überein. Die Übersicht enthält zusätzlich die A
 sie nur für Wochen ab, in denen laut Speiseplan etwas abgeholt wurde. Scheitert das, fehlt nur die
 Uhrzeit.
 
+Die Konto-Kennung (`personId`) blieb über zwei Anmeldungen gleich.
+
 Reauth nur bei eindeutig abgelehnter Anmeldung. Wartungsseiten, unerwartete Antworten und
 Zeitüberschreitungen gelten als Störung. Nach einer Ablehnung gibt es keine weiteren
 Anmeldeversuche, damit kein Konto gesperrt wird.
@@ -46,7 +48,7 @@ meldet, ist noch unbekannt.
 
 ## Entitäten
 
-Je Kind ein Gerät mit sieben Enum-Sensoren: Montag bis Freitag, heute, morgen. Ab Samstag zeigen die
+Je Kind ein Gerät mit sieben Enum-Sensoren und einem Kalender. Die Sensoren: Montag bis Freitag, heute, morgen. Ab Samstag zeigen die
 Wochentage die neue Woche. „Heute“ und „morgen“ wechseln um Mitternacht ohne neuen Abruf.
 
 | Zustand | Bedeutung |
@@ -60,6 +62,17 @@ Wochentage die neue Woche. „Heute“ und „morgen“ wechseln um Mitternacht 
 Attribute: Datum, Gericht, Menüname, abgeholt, Ausgabezeit. Anzeigen sollen `unknown` und `unavailable` beide als „nicht
 abrufbar“ darstellen.
 
+### Kalender
+
+Jedes bestellte Essen ist ein ganztägiger Eintrag mit dem Gericht als Titel, darunter Menüname und
+Abholung. Tage ohne Bestellung haben keinen Eintrag, auch wenn das Portal sie auslässt oder sie
+unlesbar sind. Verlässlich unterscheiden das nur die Sensoren.
+
+- Die laufende und die nächste Woche kommen aus dem regelmäßigen Abruf.
+- Andere Zeiträume fragt der Kalender beim Anzeigen ab, in Stücken von höchstens 14 Tagen (länger ist
+  am echten Portal nicht erprobt) und höchstens 366 Tage auf einmal. Gespeichert wird davon nichts.
+- Scheitert eine Abfrage, meldet der Kalender einen Fehler statt eines leeren Zeitraums.
+
 ## Änderungen durch den Abgleich mit dem HA-Standard
 
 - Tests mit dem offiziellen Paket `pytest-homeassistant` statt des Community-Pakets
@@ -70,7 +83,7 @@ abrufbar“ darstellen.
 ## Reihenfolge
 
 1. Codegerüst und Client mit Tests gegen einen nachgebauten Server
-2. Config Flow, Coordinator, Sensoren, Diagnose
+2. Config Flow, Coordinator, Sensoren, Diagnose, danach der Kalender
 3. Review durch Codex und `agy`
 4. Nach Freigabe: Prüfskript, nur lesend, mit einem echten Zugang
 5. Test in Home Assistant, Anbindung des Dashboards
@@ -84,5 +97,5 @@ abrufbar“ darstellen.
 - Antwort des Portals bei abgelaufener Sitzung. Ohne Anmeldung liefert es einen Fehler und keinen
   Plan, der wie „nicht bestellt“ aussähe.
 - Ob sich „Ferien“ von „Plan noch nicht veröffentlicht“ unterscheiden lässt
-- Ob die Konto-Kennung über zwei Anmeldungen gleich bleibt
+- Wie weit das Portal Bestellungen rückwirkend liefert
 - Nutzungsbedingungen des Portals vor der Veröffentlichung prüfen

@@ -62,6 +62,11 @@
     }
   },
   "entity": {
+    "calendar": {
+      "meals": {
+        "name": "Essen"
+      }
+    },
     "sensor": {
       "friday": {
         "name": "Freitag",
@@ -277,6 +282,9 @@
     },
     "invalid_response": {
       "message": "Das Portal hat unerwartet geantwortet."
+    },
+    "range_too_long": {
+      "message": "Der Zeitraum ist zu lang. Möglich sind höchstens {days} Tage."
     }
   }
 }

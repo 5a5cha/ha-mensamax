@@ -62,6 +62,11 @@
     }
   },
   "entity": {
+    "calendar": {
+      "meals": {
+        "name": "Meals"
+      }
+    },
     "sensor": {
       "friday": {
         "name": "Friday",
@@ -277,6 +282,9 @@
     },
     "invalid_response": {
       "message": "The portal sent an unexpected answer."
+    },
+    "range_too_long": {
+      "message": "The time range is too long. The maximum is {days} days."
     }
   }
 }

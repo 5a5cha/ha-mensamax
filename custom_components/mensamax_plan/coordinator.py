@@ -6,7 +6,7 @@ from typing import override
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import ConfigEntryAuthFailed
+from homeassistant.exceptions import ConfigEntryAuthFailed, HomeAssistantError
 from homeassistant.helpers.update_coordinator import (
     DataUpdateCoordinator,
     UpdateFailed,
@@ -27,6 +27,10 @@ from .const import DOMAIN
 _LOGGER = logging.getLogger(__name__)
 
 UPDATE_INTERVAL = timedelta(hours=2)
+
+# Longer queries are not tested with a real portal.
+_QUERY_DAYS = 14
+_MAX_RANGE_DAYS = 366
 
 type MensaMaxConfigEntry = ConfigEntry[MensaMaxCoordinator]
 
@@ -55,10 +59,42 @@ class MensaMaxCoordinator(DataUpdateCoordinator[dict[date, DayPlan]]):
         """Fetch the plan."""
         today = dt_util.now().date()
         monday = today - timedelta(days=today.weekday())
-        try:
-            plan = await self._client.async_get_plan(
-                monday, monday + timedelta(days=13)
+        return await self._async_fetch(monday, monday + timedelta(days=13))
+
+    async def async_get_range(self, start: date, end: date) -> dict[date, DayPlan]:
+        """Return the plan from start to end, both included.
+
+        The portal is asked only if the current data does not cover the range.
+        """
+        count = (end - start).days + 1
+        if count > _MAX_RANGE_DAYS:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="range_too_long",
+                translation_placeholders={"days": str(_MAX_RANGE_DAYS)},
             )
+        days = [start + timedelta(days=index) for index in range(count)]
+        # After a failed update, the data is outdated.
+        if self.last_update_success and all(day in self.data for day in days):
+            return {day: self.data[day] for day in days}
+        try:
+            return await self._async_fetch(start, end)
+        except ConfigEntryAuthFailed:
+            # Fails the same way, without another login. This makes the entities
+            # unavailable, stops the updates and asks for new credentials.
+            await self.async_refresh()
+            raise
+
+    async def _async_fetch(self, start: date, end: date) -> dict[date, DayPlan]:
+        """Fetch the plan from start to end, both included."""
+        plan: dict[date, DayPlan] = {}
+        last = (end - start).days
+        try:
+            for offset in range(0, last + 1, _QUERY_DAYS):
+                plan |= await self._client.async_get_plan(
+                    start + timedelta(days=offset),
+                    start + timedelta(days=min(offset + _QUERY_DAYS - 1, last)),
+                )
             return await self._async_add_pickup_times(plan)
         except MensaMaxAuthError as err:
             raise ConfigEntryAuthFailed(
