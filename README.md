@@ -10,7 +10,7 @@ Die Integration liest nur. Sie bestellt und storniert nichts.
 
 *Alle Bilder zeigen erfundene Kinder und Essen.*
 
-**Stand:** in Entwicklung. Anmeldung, Plan und Kalender laufen an einem echten Portal.
+**Stand:** erste Version. Anmeldung, Plan und Kalender laufen an einem echten Portal.
 Die Sensoren sind noch nicht an Schultagen geprüft.
 
 Inoffizielles Projekt, nicht verbunden mit MensaMax oder ParentPay.
@@ -55,6 +55,18 @@ Schule oder Caterer können eigene Nutzungsbedingungen haben. Prüfe dort, ob ei
 deinen Zugangsdaten erlaubt ist.
 
 ## Installation
+
+### Über den Marketplace
+
+[![Repo im Marketplace öffnen](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=5a5cha&repository=ha-mensamax&category=integration)
+
+1. Öffne den Link als Administrator und füge das Repo hinzu. Der Marketplace braucht dafür eine
+   Verbindung zu GitHub und führt dich bei Bedarf durch die Einrichtung.
+2. Installiere **MensaMax** und starte Home Assistant neu.
+
+Updates erscheinen danach unter **Einstellungen → Updates**.
+
+### Von Hand
 
 1. Kopiere den Ordner `custom_components/mensamax_plan` aus diesem Repo in den Ordner
    `custom_components` deiner Home-Assistant-Konfiguration. Lege ihn an, falls er fehlt.
