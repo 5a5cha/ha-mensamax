@@ -6,14 +6,20 @@ Zeigt pro Kind und Wochentag, ob im Schulessen-Portal MensaMax ein Essen bestell
 Ein Kalender zeigt auch vergangene und künftige Bestellungen.
 Die Integration liest nur. Sie bestellt und storniert nichts.
 
-**Stand:** in Entwicklung, noch nicht veröffentlicht. Portal-Client, Einrichtung und
-Kalender sind an einem echten Portal geprüft, die Sensoren noch nicht an Schultagen.
+![Dashboard mit Wochenübersicht für zwei Kinder und Kalender](docs/bilder/dashboard.png)
+
+*Alle Bilder zeigen erfundene Kinder und Essen.*
+
+**Stand:** in Entwicklung. Anmeldung, Plan und Kalender laufen an einem echten Portal.
+Die Sensoren sind noch nicht an Schultagen geprüft.
 
 Inoffizielles Projekt, nicht verbunden mit MensaMax oder ParentPay.
 
 ## Was du bekommst
 
 Jedes Kind erscheint als eigenes Gerät mit sieben Sensoren und einem Kalender.
+
+![Geräteseite mit sieben Sensoren und dem Kalender](docs/bilder/geraet.png)
 
 **Sensoren:** Montag bis Freitag, Heute und Morgen. Ab Samstag zeigen die Wochentage die neue Woche.
 
@@ -31,6 +37,12 @@ Das Attribut `date` nennt den Tag. Ist etwas bestellt, kommen `dish` (Gericht), 
 **Kalender „Essen“:** Jedes bestellte Essen ist ein ganztägiger Eintrag, auch in der Vergangenheit und
 Zukunft. Tage ohne Eintrag können „nicht bestellt“ oder „kein Angebot“ bedeuten, das unterscheiden nur
 die Sensoren.
+
+![Monatsansicht des Kalenders mit den Essen beider Kinder](docs/bilder/kalender.png)
+
+Ein Klick auf einen Eintrag zeigt Menü und Ausgabezeit:
+
+<img src="docs/bilder/kalendereintrag.png" alt="Kalendereintrag mit Menü 2 und Abgeholt um 12:40" width="440">
 
 ## Voraussetzungen
 
@@ -51,12 +63,19 @@ Zum Aktualisieren ersetzt du den Ordner und startest neu.
 
 Öffne **Einstellungen → Geräte & Dienste → Integration hinzufügen** und wähle **MensaMax**.
 
+<img src="docs/bilder/einrichtung.png" alt="Einrichtungsdialog mit fünf Feldern" width="440">
+
 | Feld | Eingabe |
 | --- | --- |
 | Portaladresse | Hostname von der Anmeldeseite, ohne `https://` und ohne Pfad, zum Beispiel `portal.example.com` |
 | Projekt | aus dem Zugangsschreiben oder von der Anmeldeseite |
 | Einrichtung | aus dem Zugangsschreiben oder von der Anmeldeseite |
 | Benutzername, Passwort | wie bei der Anmeldung im Portal |
+
+Stimmt etwas nicht, nennt der Dialog den Grund. Das Passwort musst du dann neu eingeben, die anderen
+Angaben bleiben stehen:
+
+<img src="docs/bilder/fehlermeldung.png" alt="Fehlermeldung zu einer Portaladresse mit https" width="440">
 
 Lege für jedes weitere Kind einen eigenen Eintrag an. Das Gerät heißt zuerst wie der Benutzername. Du
 kannst es umbenennen, dann bietet Home Assistant an, auch die Entitäts-IDs anzupassen.
@@ -68,14 +87,26 @@ fragt Home Assistant von selbst nach den neuen Daten.
 
 Die Entitäts-IDs sind Beispiele. Deine findest du auf der Geräteseite.
 
-Markdown-Karte mit dem Essen von heute:
+Wochenübersicht für mehrere Kinder wie im Bild oben. Trage in der ersten Zeile deine Kinder ein, links
+den Namen und rechts den Anfang der Entitäts-ID. Ein Haken bedeutet „abgeholt“.
 
 ```yaml
 type: markdown
-content: >-
-  {% set meal = 'sensor.kind_heute' %}
-  {{ state_translated(meal) }}{% if is_state(meal, 'ordered') %}:
-  {{ state_attr(meal, 'dish') or state_attr(meal, 'menu') or 'ohne Angabe' }}{% endif %}
+title: Mittagessen diese Woche
+content: |-
+  {% set children = {'Mia': 'mia', 'Ben': 'ben'} %}
+  | Tag | {{ children | join(' | ') }} |
+  | :-- |{{ ' :-- |' * children | count }}
+  {% for day in ['montag', 'dienstag', 'mittwoch', 'donnerstag', 'freitag'] -%}
+  | **{{ day | capitalize }}** |
+  {%- for child in children.values() -%}
+  {%- set meal = 'sensor.' ~ child ~ '_' ~ day %}
+  {%- if is_state(meal, 'ordered') %} {{ state_attr(meal, 'dish') or state_attr(meal, 'menu') }}
+  {{- ' ✅' if state_attr(meal, 'picked_up') }}
+  {%- else %} *{{ state_translated(meal) }}*
+  {%- endif %} |
+  {%- endfor %}
+  {% endfor %}
 ```
 
 Abends erinnern, wenn für morgen nichts bestellt ist:
@@ -87,7 +118,7 @@ triggers:
     at: "18:00:00"
 conditions:
   - condition: state
-    entity_id: sensor.kind_morgen
+    entity_id: sensor.mia_morgen
     state: not_ordered
 actions:
   - action: persistent_notification.create

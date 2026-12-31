@@ -1,6 +1,6 @@
 # Konzept
 
-Stand 30.12.2026. Vom Maintainer freigegeben, danach gegen die
+Stand 31.12.2026. Vom Maintainer freigegeben, danach gegen die
 [HA-Grundlagen](grundlagen-ha-integration.md) geprüft. Anmeldung, Plan, „abgeholt“ und
 Bestellübersicht sind am echten Portal geprüft.
 
