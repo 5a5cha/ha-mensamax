@@ -51,6 +51,9 @@ Ein Klick auf einen Eintrag zeigt Menü und Ausgabezeit:
 
 Es gibt mehrere MensaMax-Portale. Geprüft ist bisher eines.
 
+Schule oder Caterer können eigene Nutzungsbedingungen haben. Prüfe dort, ob ein eigenes Programm mit
+deinen Zugangsdaten erlaubt ist.
+
 ## Installation
 
 1. Kopiere den Ordner `custom_components/mensamax_plan` aus diesem Repo in den Ordner

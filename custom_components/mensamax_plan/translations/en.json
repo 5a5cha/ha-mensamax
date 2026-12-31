@@ -274,6 +274,9 @@
     }
   },
   "exceptions": {
+    "calendar_paused": {
+      "message": "The portal failed several times. The calendar can ask it again in {minutes} min."
+    },
     "cannot_connect": {
       "message": "The portal cannot be reached."
     },

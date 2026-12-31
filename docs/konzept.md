@@ -79,6 +79,8 @@ unlesbar sind. Verlässlich unterscheiden das nur die Sensoren.
 - Andere Zeiträume fragt der Kalender beim Anzeigen ab, in Stücken von höchstens 14 Tagen (länger ist
   am echten Portal nicht erprobt) und höchstens 366 Tage auf einmal. Gespeichert wird davon nichts.
 - Scheitert eine Abfrage, meldet der Kalender einen Fehler statt eines leeren Zeitraums.
+- Nach mehreren Fehlern hintereinander pausiert er 1, 5 und dann jeweils 15 Minuten, weil jede Abfrage
+  eine Anmeldung auslösen kann. Der regelmäßige Abruf wartet nie und beendet die Pause, wenn er klappt.
 
 ## Änderungen durch den Abgleich mit dem HA-Standard
 
@@ -106,4 +108,8 @@ unlesbar sind. Verlässlich unterscheiden das nur die Sensoren.
 - Ob sich „Ferien“ von „Plan noch nicht veröffentlicht“ unterscheiden lässt
 - Ob das Portal auch Bestellungen aus früheren Schuljahren liefert. Geprüft ist der Kalender bis zum
   Beginn des laufenden Schuljahres und mit künftigen Bestellungen.
-- Nutzungsbedingungen des Portals vor der Veröffentlichung prüfen
+- **Nutzungsbedingungen** (geprüft am 31.12.2026, öffentlich zugängliche Seiten): Der Hersteller
+  veröffentlicht keine allgemeinen Bedingungen. Die Anmeldeseite nennt nur Datenschutz und Impressum,
+  dort steht nichts zu eigenen Programmen oder automatischen Abrufen, weder erlaubt noch verboten.
+  Einzelne Einrichtungen haben eigene AGB, die beim Anlegen des Kontos bestätigt werden. Nutzer müssen
+  ihre selbst prüfen. Eine Auskunft des Herstellers steht aus.

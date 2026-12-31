@@ -1,6 +1,9 @@
 """Data update coordinator for the MensaMax integration."""
 
+import asyncio
 import logging
+import math
+import time
 from datetime import date, timedelta
 from typing import override
 
@@ -31,6 +34,10 @@ UPDATE_INTERVAL = timedelta(hours=2)
 _QUERY_DAYS = 14
 _MAX_RANGE_DAYS = 366
 
+# Minutes until the calendar may ask again after 1, 2, 3 or more failures in a
+# row. Each attempt can cause a login. Regular updates are rare and never wait.
+_CALENDAR_PAUSES = (0, 1, 5, 15)
+
 type MensaMaxConfigEntry = ConfigEntry[MensaMaxCoordinator]
 
 
@@ -52,13 +59,18 @@ class MensaMaxCoordinator(DataUpdateCoordinator[dict[date, DayPlan]]):
             always_update=False,
         )
         self._client = client
+        self._calendar_lock = asyncio.Lock()
+        self._calendar_failures = 0
+        self._calendar_paused_until = 0.0  # on the monotonic clock
 
     @override
     async def _async_update_data(self) -> dict[date, DayPlan]:
         """Fetch the plan."""
         today = dt_util.now().date()
         monday = today - timedelta(days=today.weekday())
-        return await self._async_fetch(monday, monday + timedelta(days=13))
+        plan = await self._async_fetch(monday, monday + timedelta(days=13))
+        self._end_calendar_pause()
+        return plan
 
     async def async_get_range(self, start: date, end: date) -> dict[date, DayPlan]:
         """Return the plan from start to end, both included.
@@ -76,13 +88,41 @@ class MensaMaxCoordinator(DataUpdateCoordinator[dict[date, DayPlan]]):
         # After a failed update, the data is outdated.
         if self.last_update_success and all(day in self.data for day in days):
             return {day: self.data[day] for day in days}
-        try:
-            return await self._async_fetch(start, end)
-        except ConfigEntryAuthFailed:
-            # Fails the same way, without another login. This makes the entities
-            # unavailable, stops the updates and asks for new credentials.
-            await self.async_refresh()
-            raise
+        # One at a time, so that waiting requests notice a failure.
+        async with self._calendar_lock:
+            self._check_calendar_pause()
+            try:
+                plan = await self._async_fetch(start, end)
+            except ConfigEntryAuthFailed:
+                # Fails the same way, without another login. This makes the
+                # entities unavailable, stops the updates and asks for new
+                # credentials.
+                await self.async_refresh()
+                raise
+            except UpdateFailed:
+                index = min(self._calendar_failures, len(_CALENDAR_PAUSES) - 1)
+                self._calendar_failures += 1
+                self._calendar_paused_until = (
+                    time.monotonic() + _CALENDAR_PAUSES[index] * 60
+                )
+                raise
+            self._end_calendar_pause()
+            return plan
+
+    def _check_calendar_pause(self) -> None:
+        """Raise an error if the calendar must not ask the portal yet."""
+        seconds = self._calendar_paused_until - time.monotonic()
+        if seconds > 0:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="calendar_paused",
+                translation_placeholders={"minutes": str(math.ceil(seconds / 60))},
+            )
+
+    def _end_calendar_pause(self) -> None:
+        """Let the calendar ask again, because the portal works."""
+        self._calendar_failures = 0
+        self._calendar_paused_until = 0.0
 
     async def _async_fetch(self, start: date, end: date) -> dict[date, DayPlan]:
         """Fetch the plan from start to end, both included."""

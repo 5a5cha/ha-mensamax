@@ -265,6 +265,55 @@ async def test_password_changed(
     assert _state(hass, entity_id).state == STATE_UNAVAILABLE
 
 
+@pytest.mark.parametrize("regular_update", [True, False])
+async def test_pauses(
+    hass: HomeAssistant,
+    integration: FakePortal,
+    config_entry: MockConfigEntry,
+    freezer: FrozenDateTimeFactory,
+    regular_update: bool,
+) -> None:
+    """Test growing pauses while the portal has a problem."""
+    entity_id = await _set_up(hass, config_entry)
+    working_handler = integration.query_handler
+    integration.query_handler = respond(text="<html></html>")
+    integration.query_requests.clear()
+
+    async def fail(key: str, requests: int) -> None:
+        with pytest.raises(HomeAssistantError) as error:
+            await _get_events(hass, entity_id, "2026-01-01", "2026-01-05")
+        assert error.value.translation_key == key
+        assert len(integration.query_requests) == requests
+
+    await fail("invalid_response", 1)
+    await fail("invalid_response", 2)  # the first retry is free
+    requests = 2
+    for minutes in (1, 5, 15, 15):
+        freezer.tick(minutes * 60 - 1)
+        await fail("calendar_paused", requests)
+        freezer.tick(2)
+        requests += 1
+        await fail("invalid_response", requests)
+
+    integration.query_handler = working_handler
+    await fail("calendar_paused", requests)
+    if regular_update:
+        # It does not wait, and it shows that the portal works again.
+        await config_entry.runtime_data.async_refresh()
+        assert config_entry.runtime_data.last_update_success
+    else:
+        freezer.tick(15 * 60 + 1)
+    for _ in range(2):
+        assert await _get_events(hass, entity_id, "2026-01-01", "2026-01-05") == []
+
+    # The count starts again.
+    integration.query_handler = respond(text="<html></html>")
+    integration.query_requests.clear()
+    await fail("invalid_response", 1)
+    await fail("invalid_response", 2)
+    await fail("calendar_paused", 2)
+
+
 async def test_range_too_long(
     hass: HomeAssistant, integration: FakePortal, config_entry: MockConfigEntry
 ) -> None:
