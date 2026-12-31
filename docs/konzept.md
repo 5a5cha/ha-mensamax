@@ -17,7 +17,7 @@ Pro Kind und Wochentag anzeigen, ob ein Essen bestellt ist und welches. Nur lese
 | Lizenz | MIT | Üblich bei eigenen Integrationen, vom Katalog akzeptiert |
 | Mehrere Kinder | Ein Config Entry je Zugang, eigene Sitzung mit eigenem Cookie-Speicher | Subentries können kein Reauth |
 | Zugangsdaten | Passwort in `data` des Config Entry | HA-Standard |
-| Abruf | Alle 2 Stunden, laufende und nächste Woche in einer Abfrage | Bestellungen ändern sich selten |
+| Abruf | Alle 6 Stunden, nach einem Fehler nach 2 Stunden; laufende und nächste Woche in einer Abfrage | Bestellungen ändern sich selten |
 | Störung | Entitäten sofort nicht verfügbar, keine alten Daten | HA-Regel; „nichts bestellt“ darf nie eine Störung verdecken |
 
 ## Portalzugriff

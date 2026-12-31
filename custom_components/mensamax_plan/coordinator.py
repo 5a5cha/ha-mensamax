@@ -28,7 +28,8 @@ from .const import DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
 
-UPDATE_INTERVAL = timedelta(hours=2)
+UPDATE_INTERVAL = timedelta(hours=6)
+RETRY_INTERVAL = timedelta(hours=2)  # after a failure
 
 # Longer queries are not tested with a real portal.
 _QUERY_DAYS = 14
@@ -68,7 +69,9 @@ class MensaMaxCoordinator(DataUpdateCoordinator[dict[date, DayPlan]]):
         """Fetch the plan."""
         today = dt_util.now().date()
         monday = today - timedelta(days=today.weekday())
+        self.update_interval = RETRY_INTERVAL
         plan = await self._async_fetch(monday, monday + timedelta(days=13))
+        self.update_interval = UPDATE_INTERVAL
         self._end_calendar_pause()
         return plan
 

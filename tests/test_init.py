@@ -16,7 +16,7 @@ from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
 from custom_components.mensamax_plan.const import DOMAIN
-from custom_components.mensamax_plan.coordinator import UPDATE_INTERVAL
+from custom_components.mensamax_plan.coordinator import RETRY_INTERVAL, UPDATE_INTERVAL
 
 from .conftest import ENTRY_DATA
 from .portal import (
@@ -346,7 +346,9 @@ async def test_outage(  # noqa: PLR0913, PLR0917
     offline: bool,
 ) -> None:
     """Test that no old data is shown, with one log entry for an outage."""
-    integration.plan = [_day("2026-03-04", menu(ordered=1))]
+    integration.plan = [
+        _day(day, menu(ordered=1)) for day in ("2026-03-04", "2026-03-05")
+    ]
     await _set_up(hass, config_entry)
     assert _state(hass, "today").state == "ordered"
 
@@ -373,6 +375,33 @@ async def test_outage(  # noqa: PLR0913, PLR0917
     assert _state(hass, "today").state == "ordered"
     for value in (PORTAL_MESSAGE, PROJECT, FACILITY, PASSWORD, "token-secret"):
         assert value not in "".join(record.getMessage() for record in records)
+
+
+async def test_intervals(
+    hass: HomeAssistant,
+    integration: FakePortal,
+    config_entry: MockConfigEntry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test that the next attempt comes sooner after a failure."""
+    await _set_up(hass, config_entry)
+    working_handler = integration.query_handler
+
+    async def expect_update_after(interval: timedelta) -> None:
+        requests = len(integration.query_requests)
+        start = datetime.now(BERLIN)
+        await _move_to(hass, freezer, start + interval - timedelta(minutes=1))
+        assert len(integration.query_requests) == requests
+        await _move_to(hass, freezer, start + interval + timedelta(seconds=2))
+        assert len(integration.query_requests) == requests + 1
+
+    integration.query_handler = respond(text="<html></html>")
+    await expect_update_after(UPDATE_INTERVAL)
+    await expect_update_after(RETRY_INTERVAL)
+    integration.query_handler = working_handler
+    await expect_update_after(RETRY_INTERVAL)
+    assert _state(hass, "today").state == STATE_UNKNOWN
+    await expect_update_after(UPDATE_INTERVAL)
 
 
 async def test_password_changed(

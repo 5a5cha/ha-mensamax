@@ -137,8 +137,9 @@ eine Störung aus wie eine fehlende Bestellung.
 
 ## Aktualisierung und Grenzen
 
-- Die Integration fragt alle zwei Stunden die laufende und die nächste Woche ab. Eine Bestellung oder
-  Abholung erscheint also mit Verzögerung.
+- Die Integration fragt alle sechs Stunden die laufende und die nächste Woche ab. Eine Bestellung oder
+  Abholung erscheint also mit Verzögerung. Nach einem Fehler im Betrieb versucht sie es nach zwei
+  Stunden wieder.
 - Andere Zeiträume lädt der Kalender erst beim Öffnen, höchstens 366 Tage auf einmal. Er speichert sie
   nicht. Wie weit er zurückreicht, bestimmt das Portal.
 - Der Zustand des Kalenders kennt nur Essen dieser und der nächsten Woche.
