@@ -35,8 +35,8 @@ Das Attribut `date` nennt den Tag. Ist etwas bestellt, kommen `dish` (Gericht), 
 `picked_up` (abgeholt) und `picked_up_at` (Ausgabezeit) dazu.
 
 **Kalender „Essen“:** Jedes bestellte Essen ist ein ganztägiger Eintrag, auch in der Vergangenheit und
-Zukunft. Tage ohne Eintrag können „nicht bestellt“ oder „kein Angebot“ bedeuten, das unterscheiden nur
-die Sensoren.
+Zukunft. Tage ohne Eintrag können „nicht bestellt“, „kein Angebot“ oder „unbekannt“ bedeuten, das
+unterscheiden nur die Sensoren.
 
 ![Monatsansicht des Kalenders mit den Essen beider Kinder](docs/bilder/kalender.png)
 
@@ -88,7 +88,8 @@ fragt Home Assistant von selbst nach den neuen Daten.
 Die Entitäts-IDs sind Beispiele. Deine findest du auf der Geräteseite.
 
 Wochenübersicht für mehrere Kinder wie im Bild oben. Trage in der ersten Zeile deine Kinder ein, links
-den Namen und rechts den Anfang der Entitäts-ID. Ein Haken bedeutet „abgeholt“.
+den Namen und rechts den Anfang der Entitäts-ID. Ein Haken bedeutet „abgeholt“. Das
+`regex_replace` entfernt Zeichen, die die Tabelle durcheinanderbringen könnten.
 
 ```yaml
 type: markdown
@@ -101,7 +102,8 @@ content: |-
   | **{{ day | capitalize }}** |
   {%- for child in children.values() -%}
   {%- set meal = 'sensor.' ~ child ~ '_' ~ day %}
-  {%- if is_state(meal, 'ordered') %} {{ state_attr(meal, 'dish') or state_attr(meal, 'menu') }}
+  {%- if is_state(meal, 'ordered') %} {{ (state_attr(meal, 'dish') or state_attr(meal, 'menu') or 'Bestellt')
+     | regex_replace('[][|<>`*_]', ' ') }}
   {{- ' ✅' if state_attr(meal, 'picked_up') }}
   {%- else %} *{{ state_translated(meal) }}*
   {%- endif %} |
@@ -154,6 +156,9 @@ bei anderen Integrationen unverschlüsselt in seiner Konfiguration und damit auc
 
 Für eine Fehlermeldung lade beim Eintrag im Menü die **Diagnose** herunter. Zugangsdaten und Gerichte sind
 nicht enthalten, Portaladresse und Bestelltage schon.
+
+Gib Protokolle von Home Assistant nicht ungeprüft weiter: Bei Fehlern nennt Home Assistant darin den Namen
+des Eintrags, anfangs also den Benutzernamen. Du kannst den Eintrag umbenennen.
 
 ## Entfernen
 

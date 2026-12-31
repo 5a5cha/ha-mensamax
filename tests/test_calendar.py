@@ -237,11 +237,12 @@ async def test_failure(
     status, text = await get("2026-03-03", "2026-03-05")
     assert status == HTTPStatus.OK
     assert "Nudeln" in text
-    midnight = "2026-03-04T00:00:00+01:00"
-    response = await http.get(
-        f"/api/calendars/{entity_id}", params={"start": midnight, "end": midnight}
-    )
-    assert await response.json() == []
+    for hour in ("00", "12"):
+        moment = f"2026-03-04T{hour}:00:00+01:00"
+        response = await http.get(
+            f"/api/calendars/{entity_id}", params={"start": moment, "end": moment}
+        )
+        assert await response.json() == []
     await config_entry.runtime_data.async_refresh()
     status, text = await get("2026-03-03", "2026-03-05")
     assert status == HTTPStatus.INTERNAL_SERVER_ERROR

@@ -424,12 +424,12 @@ def _plan_orders(entries: list[Any], start: date, end: date) -> Orders:
     orders = Orders()
     names = ("datum", "menues", "id")
     for key, menu in _collect_menus(orders, entries, start, end, names):
-        order = menu.get("meineBestellung")
-        if order is None:
-            continue
         # The client does not use a day with such an order either.
         if api._parse_order_count(menu) is None:
             orders.unreadable += 1
+            continue
+        order = menu["meineBestellung"]
+        if order is None:
             continue
         if _is_positive(order.get("anzahl")):
             orders.ordered.add(key)
@@ -446,8 +446,8 @@ def _overview_orders(entries: list[Any], start: date, end: date) -> Orders:
         orders.ordered.add(key)
         if _is_positive(item.get("anzahlAusgegeben")):
             orders.picked_up.add(key)
-        time_text = item.get("ausgabedatum")
-        if _parse_day(time_text) is not None and "T" in str(time_text):
+        moment = api._parse_time(item.get("ausgabedatum"))
+        if moment is not None and moment.date() == key[0]:
             orders.timed.add(key)
     return orders
 

@@ -4,6 +4,7 @@ import asyncio
 import logging
 import traceback
 from datetime import date
+from http import HTTPStatus
 from pathlib import Path
 from typing import Any
 from unittest.mock import patch
@@ -373,23 +374,72 @@ async def test_new_session_rejected(client: MensaMaxClient, portal: FakePortal) 
     assert len(portal.query_requests) == 1
 
 
-async def test_newer_session_is_kept(
+async def test_one_request_at_a_time(
     client: MensaMaxClient, portal: FakePortal
 ) -> None:
-    """Test that a late unusable answer does not end a newer session."""
-
-    async def login_meanwhile(request: web.Request) -> web.StreamResponse:
-        await client.async_login()
-        return web.json_response({"data": {"meinSpeiseplan": None}})
-
+    """Test that a late answer cannot replace the cookies of a new session."""
+    await client.async_login()
+    portal.expire_session()
     working_handler = portal.query_handler
-    portal.query_handler = login_meanwhile
-    with pytest.raises(MensaMaxResponseError):
-        await client.async_get_plan(MONDAY, FRIDAY)
+    running = 0
 
-    portal.query_handler = working_handler
-    await client.async_get_plan(MONDAY, FRIDAY)
+    async def answer(request: web.Request) -> web.StreamResponse:
+        nonlocal running
+        running += 1
+        assert running == 1
+        await asyncio.sleep(0.01)
+        response = await working_handler(request)
+        if response.status == HTTPStatus.UNAUTHORIZED:
+            response.set_cookie("session", "old")
+        running -= 1
+        return response
+
+    portal.query_handler = answer
+    await asyncio.gather(*(client.async_get_person_id() for _ in range(3)))
     assert len(portal.login_requests) == 2
+
+
+async def test_parallel_rejections(client: MensaMaxClient, portal: FakePortal) -> None:
+    """Test that waiting queries do not cause needless logins."""
+    await client.async_login()
+    portal.query_handler = respond(status=401)
+    results = await asyncio.gather(
+        *(client.async_get_person_id() for _ in range(2)), return_exceptions=True
+    )
+    assert all(isinstance(result, MensaMaxResponseError) for result in results)
+    # One for the old session of the first query, one for the second query.
+    assert len(portal.login_requests) == 3
+
+
+@pytest.mark.parametrize("compressed", [True, False])
+async def test_huge_answer(
+    client: MensaMaxClient, portal: FakePortal, compressed: bool
+) -> None:
+    """Test that the portal cannot fill the memory."""
+
+    async def answer(request: web.Request) -> web.StreamResponse:
+        response = web.StreamResponse()
+        if compressed:
+            response.enable_compression()
+        await response.prepare(request)
+        for _ in range(6):
+            await response.write(b" " * 1024 * 1024)
+        await response.write(b'{"data": {"meineDaten": {"personId": 1}}}')
+        return response
+
+    portal.query_handler = answer
+    with pytest.raises(MensaMaxResponseError, match="too long"):
+        await client.async_get_person_id()
+
+
+async def test_invalid_unicode(client: MensaMaxClient, portal: FakePortal) -> None:
+    """Test that nothing is used that Home Assistant could not store."""
+    portal.plan = [entry(f"{MONDAY}T00:00:00+01:00", menu("\ud800", ordered=1))]
+    plan = await client.async_get_plan(MONDAY, FRIDAY)
+    assert plan[MONDAY].meals[0].dish is None
+    portal.person_id = "\ud800"
+    with pytest.raises(MensaMaxResponseError):
+        await client.async_get_person_id()
 
 
 async def test_session_that_raises_for_status(

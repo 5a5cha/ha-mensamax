@@ -19,7 +19,6 @@ from .api import (
     MensaMaxAuthError,
     MensaMaxClient,
     MensaMaxConnectionError,
-    MensaMaxError,
     MensaMaxResponseError,
 )
 from .const import DOMAIN
@@ -115,6 +114,6 @@ class MensaMaxCoordinator(DataUpdateCoordinator[dict[date, DayPlan]]):
         """Add the pickup times. The plan is usable without them."""
         try:
             return await self._client.async_add_pickup_times(plan)
-        except MensaMaxError as err:
+        except (MensaMaxConnectionError, MensaMaxResponseError) as err:
             _LOGGER.debug("No pickup times: %s", err)
             return plan

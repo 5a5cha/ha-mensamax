@@ -3,6 +3,7 @@
 import logging
 from datetime import datetime, timedelta
 from typing import Any
+from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -214,6 +215,28 @@ async def test_session_expires_before_pickup_times(
     await _set_up(hass, config_entry)
     assert _state(hass, "today").state == "ordered"
     assert len(integration.login_requests) == 1
+
+
+async def test_password_changes_before_pickup_times(
+    hass: HomeAssistant, integration: FakePortal, config_entry: MockConfigEntry
+) -> None:
+    """Test that a rejected login is not mistaken for missing pickup times."""
+    integration.plan = [_day("2026-03-04", menu(ordered=1, issued=1))]
+    await _set_up(hass, config_entry)
+    client = config_entry.runtime_data._client
+    working_plan = client.async_get_plan
+
+    async def get_plan(*args: Any) -> Any:
+        plan = await working_plan(*args)
+        client._token = None
+        integration.login_handler = respond({"status": 3, "text": ""})
+        return plan
+
+    with patch.object(client, "async_get_plan", get_plan):
+        await config_entry.runtime_data.async_refresh()
+    assert _state(hass, "today").state == STATE_UNAVAILABLE
+    (flow,) = hass.config_entries.flow.async_progress()
+    assert flow["context"]["source"] == SOURCE_REAUTH
 
 
 @pytest.mark.parametrize(

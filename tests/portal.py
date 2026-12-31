@@ -94,10 +94,8 @@ class FakePortal:
 
     async def _query(self, request: web.Request) -> web.StreamResponse:
         token = request.headers.get("Authorization", "").removeprefix("Bearer ")
-        if (
-            token not in self.valid_tokens
-            or request.cookies.get("session") not in self.valid_tokens
-        ):
+        # Token and cookie must come from the same login.
+        if token not in self.valid_tokens or request.cookies.get("session") != token:
             return web.Response(status=401, text=PORTAL_MESSAGE)
         selection = _parse_selection(self.query_requests[-1]["query"])
         data = {

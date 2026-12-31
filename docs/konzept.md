@@ -23,7 +23,8 @@ Pro Kind und Wochentag anzeigen, ob ein Essen bestellt ist und welches. Nur lese
 ## Portalzugriff
 
 1. Anmeldung mit `POST /graphql/auth/login` (Projekt, Einrichtung, Benutzername, Passwort).
-   Ersatzweg, falls das Portal ihn nicht anbietet: das Formular `Login.aspx`.
+   Das Formular `Login.aspx` wird nicht unterstützt; eine Weiterleitung dorthin gilt als abgelaufene
+   Sitzung.
    Der Lastverteiler des Portals beantwortet die erste Anfrage mit HTTP 307, einem Cookie und
    derselben Adresse. Der Client wiederholt sie dann genau einmal; anderen Weiterleitungen folgt er
    nicht. Das Cookie muss unverändert zurückgehen, deshalb nutzt jede Sitzung `create_cookie_jar()`
@@ -38,9 +39,14 @@ Uhrzeit.
 
 Die Konto-Kennung (`personId`) blieb über zwei Anmeldungen gleich.
 
+Je Konto läuft immer nur eine Anfrage, damit keine späte Antwort die Cookies einer neuen Sitzung
+ersetzt. Antworten über 5 MB verwirft der Client.
+
 Reauth nur bei eindeutig abgelehnter Anmeldung. Wartungsseiten, unerwartete Antworten und
 Zeitüberschreitungen gelten als Störung. Nach einer Ablehnung gibt es keine weiteren
-Anmeldeversuche, damit kein Konto gesperrt wird.
+Anmeldeversuche, damit kein Konto gesperrt wird. Als Ablehnung zählt jeder Status außer 0 in
+einer gültigen Anmeldeantwort. Welche Nummern es gibt, ist nicht dokumentiert, und eine Sperre wiegt
+schwerer als eine unnötige Nachfrage.
 
 Nach einer unbrauchbaren Antwort verwirft der Client seine Sitzung und meldet sich beim nächsten
 Abruf neu an. HTTP 500 mit GraphQL-Fehlern gilt als abgelehnte Sitzung, der Client meldet sich dann

@@ -23,6 +23,8 @@ _LOGGER = logging.getLogger(__name__)
 _LOGIN_PATH: Final = "/graphql/auth/login"
 _GRAPHQL_PATH: Final = "/graphql/"
 _TIMEOUT: Final = aiohttp.ClientTimeout(total=30)
+# Far more than a plan of two weeks needs. This is the size after decompression.
+_MAX_ANSWER_SIZE: Final = 5 * 1024 * 1024
 
 # Meal days are calendar days at the school, whatever time zone the caller uses.
 _PORTAL_TIME_ZONE: Final = ZoneInfo("Europe/Berlin")
@@ -177,13 +179,15 @@ class MensaMaxClient:
             "benutzername": username,
             "passwort": password,
         }
-        self._login_lock = asyncio.Lock()
+        # One request at a time: a late answer to an old session could otherwise
+        # replace the cookies of a new one.
+        self._lock = asyncio.Lock()
         self._token: str | None = None
         self._credentials_rejected = False
 
     async def async_login(self) -> None:
         """Log in, even if there is a session already."""
-        async with self._login_lock:
+        async with self._lock:
             await self._async_login()
 
     async def async_get_person_id(self) -> str:
@@ -227,9 +231,10 @@ class MensaMaxClient:
         times: dict[tuple[date, str | None], datetime] = {}
         for year, week in sorted(weeks):
             # The plan was just loaded, so a new login would not help here.
-            pickups = await self._async_execute(
-                _PICKUP_QUERY, {"kw": week, "year": year}, _extract_pickup_times
-            )
+            async with self._lock:
+                pickups = await self._async_execute(
+                    _PICKUP_QUERY, {"kw": week, "year": year}, _extract_pickup_times
+                )
             for menu_id, moment in pickups:
                 key = (moment.date(), menu_id)
                 times[key] = min(moment, times.get(key, moment))
@@ -247,7 +252,7 @@ class MensaMaxClient:
         }
 
     async def _async_login(self) -> None:
-        """Log in. The caller must hold the login lock."""
+        """Log in. The caller must hold the lock."""
         if self._credentials_rejected:
             # Repeated attempts could lock the account.
             raise MensaMaxAuthError("The portal rejected the credentials before")
@@ -299,14 +304,6 @@ class MensaMaxClient:
         # Without a cookie, the answer would be the same again.
         return target == url and bool(self._session.cookie_jar.filter_cookies(url))
 
-    async def _async_get_token(self) -> str:
-        """Return the token of the session, log in if there is none."""
-        async with self._login_lock:
-            if self._token is None:
-                await self._async_login()
-            assert self._token is not None  # noqa: S101
-            return self._token
-
     async def _async_query[T](
         self,
         query: str,
@@ -314,15 +311,16 @@ class MensaMaxClient:
         extract: Callable[[dict[str, Any]], T],
     ) -> T:
         """Run a query, with one new login if the portal rejects an old session."""
-        had_session = self._token is not None
-        try:
+        async with self._lock:
+            had_session = self._token is not None
+            try:
+                return await self._async_execute(query, variables, extract)
+            except _SessionRejectedError:
+                if not had_session:
+                    # The login just happened, another one would not help.
+                    raise
+                _LOGGER.debug("The portal rejected the session, logging in again")
             return await self._async_execute(query, variables, extract)
-        except _SessionRejectedError:
-            if not had_session:
-                # The login just happened, another one would not help.
-                raise
-            _LOGGER.debug("The portal rejected the session, logging in again")
-        return await self._async_execute(query, variables, extract)
 
     async def _async_execute[T](
         self,
@@ -330,18 +328,19 @@ class MensaMaxClient:
         variables: Mapping[str, str | int],
         extract: Callable[[dict[str, Any]], T],
     ) -> T:
-        """Run a query once and return the extracted result."""
-        token = await self._async_get_token()
+        """Run a query once. The caller must hold the lock."""
+        if self._token is None:
+            await self._async_login()
+        assert self._token is not None  # noqa: S101
         try:
             answer = await self._async_post(
-                _GRAPHQL_PATH, {"query": query, "variables": variables}, token
+                _GRAPHQL_PATH, {"query": query, "variables": variables}, self._token
             )
             return extract(_extract_data(answer))
         except MensaMaxResponseError:
             # Even an unclear answer may come from an expired session, so the
-            # next query starts with a login. Keep a token that is newer.
-            if self._token == token:
-                self._token = None
+            # next query starts with a login.
+            self._token = None
             raise
 
     async def _async_post(
@@ -363,7 +362,7 @@ class MensaMaxClient:
                 raise_for_status=False,
                 timeout=_TIMEOUT,
             ) as response:
-                content = await response.read()
+                content = await _read_limited(response)
                 return _Answer(
                     status=response.status,
                     location=response.headers.get("Location", ""),
@@ -386,6 +385,28 @@ class MensaMaxClient:
 def _portal_time(day: date, at: time) -> str:
     """Return a time on a day at the school in ISO format."""
     return datetime.combine(day, at, _PORTAL_TIME_ZONE).isoformat()
+
+
+async def _read_limited(response: aiohttp.ClientResponse) -> bytes:
+    """Return the body, but do not let the portal fill the memory."""
+    content = bytearray()
+    async for chunk in response.content.iter_any():
+        content += chunk
+        if len(content) > _MAX_ANSWER_SIZE:
+            raise MensaMaxResponseError("The answer of the portal is too long")
+    return bytes(content)
+
+
+def _is_unicode(text: str) -> bool:
+    """Return if Home Assistant can store the text.
+
+    JSON may contain halves of surrogate pairs, which UTF-8 does not allow.
+    """
+    try:
+        text.encode()
+    except UnicodeEncodeError:
+        return False
+    return True
 
 
 def _parse_json(content: bytes) -> Any:
@@ -421,7 +442,7 @@ def _extract_person_id(data: dict[str, Any]) -> str:
     if isinstance(person_id, int | str) and not isinstance(person_id, bool):
         text = str(person_id).strip()
         # An empty value or 0 would make different accounts look the same.
-        if text not in ("", "0"):
+        if text not in ("", "0") and _is_unicode(text):
             return text
     raise MensaMaxResponseError("The answer contains no person ID")
 
@@ -598,6 +619,8 @@ def _join_names(items: Any) -> str | None:
     names = [
         " ".join(name.split())
         for item in items
-        if isinstance(item, dict) and isinstance(name := item.get("bezeichnung"), str)
+        if isinstance(item, dict)
+        and isinstance(name := item.get("bezeichnung"), str)
+        and _is_unicode(name)
     ]
     return ", ".join(name for name in names if name) or None

@@ -59,6 +59,9 @@ class MensaMaxCalendar(MensaMaxEntity, CalendarEntity):
         self, hass: HomeAssistant, start_date: datetime, end_date: datetime
     ) -> list[CalendarEvent]:
         """Return the meals in a time range. The end is not included."""
+        # Local times would compare wrongly when the clocks change.
+        if start_date.timestamp() >= end_date.timestamp():
+            return []
         start = dt_util.as_local(start_date).date()
         end = (dt_util.as_local(end_date) - timedelta(microseconds=1)).date()
         return self._create_events(await self.coordinator.async_get_range(start, end))
